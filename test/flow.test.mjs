@@ -159,11 +159,18 @@ for (const [engine, databaseUrl] of engines) {
     assert.deepEqual(sent('declined')[0], sent('declined')[1]);
     assert.deepEqual(sent('declined')[0].payload.attachments.map(a => a.content_id), ['association-mark']);
     assert.doesNotMatch(sent('declined')[0].payload.html, /cid:event-pass|calendar.google.com/);
-    for (const [label, url] of [['Google Maps', event.directionsUrl], ['Yandex Maps', event.yandexDirectionsUrl]]) {
+    for (const [label, url, icon] of [
+      ['Google Maps', event.directionsUrl, 'google-maps.png'],
+      ['Yandex Maps', event.yandexDirectionsUrl, 'yandex-maps.png']
+    ]) {
       const link = `href="${url.replaceAll('&', '&amp;')}"`;
       for (const type of ['registered', 'approved', 'reminder']) {
-        const {html, text} = sent(type)[0].payload;
+        const {html, text, attachments} = sent(type)[0].payload;
         assert.ok(html.includes(link), `${type} HTML is missing ${label}`);
+        assert.ok(html.includes(`src="cid:${icon}"`));
+        const attachment = attachments.find(item => item.content_id === icon);
+        assert.equal(attachment?.content_type, 'image/png');
+        assert.match(attachment.content, /^iVBORw0KGgo/);
         assert.ok(text.includes(`${label} · ${url}`), `${type} text is missing ${label}`);
       }
       assert.ok(!sent('declined')[0].payload.html.includes(link));

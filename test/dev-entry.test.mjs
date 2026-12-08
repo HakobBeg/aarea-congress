@@ -17,6 +17,7 @@ test('launching the dev entry from another directory still approves using the pr
     cp(join(root, 'lib'), join(fixture, 'lib'), { recursive: true }),
     cp(join(root, 'public/event.json'), join(fixture, 'public/event.json')),
     cp(join(root, 'public/brand/logo-en.png'), join(fixture, 'public/brand/logo-en.png')),
+    cp(join(root, 'public/brand/maps'), join(fixture, 'public/brand/maps'), { recursive: true }),
     symlink(join(root, 'node_modules'), join(fixture, 'node_modules'), 'dir')
   ]);
   const server = spawn(process.execPath, [join(fixture, 'dev.mjs')], {
@@ -44,7 +45,15 @@ test('launching the dev entry from another directory still approves using the pr
   });
   const preview = await call('email-preview?type=registered');
   assert.equal(preview.status, 200);
-  assert.match((await preview.json()).html, /Google Calendar/);
+  const {html} = await preview.json();
+  assert.match(html, /Google Calendar/);
+  for (const icon of ['google-maps.png', 'yandex-maps.png']) {
+    const path = '/brand/maps/' + icon;
+    assert.ok(html.includes(`src="${path}"`));
+    const image = await fetch(base + path);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('content-type'), 'image/png');
+  }
   const calendar = await call('calendar?lang=hy&tentative=1');
   assert.equal(calendar.status, 200);
   assert.match(await calendar.text(), /STATUS:TENTATIVE/);
