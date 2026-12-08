@@ -10,6 +10,7 @@ import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
 import { Pool } from 'pg';
 import { createApi } from '../lib/api.mjs';
+import { googleCalendarUrl } from '../lib/calendar.mjs';
 import { openStore, registration } from '../lib/store.mjs';
 import { deliver, sendInvitation } from '../lib/invitations.mjs';
 import { loadConfig } from '../lib/security.mjs';
@@ -158,23 +159,37 @@ for (const [engine, databaseUrl] of engines) {
     assert.equal((await (await call('admin/decision', {id:second.id,action:'retry_email',type:'declined'}, staff)).json()).delivery,'sent');
     assert.deepEqual(sent('declined')[0], sent('declined')[1]);
     assert.deepEqual(sent('declined')[0].payload.attachments.map(a => a.content_id), ['association-mark']);
-    assert.doesNotMatch(sent('declined')[0].payload.html, /cid:event-pass|calendar.google.com/);
-    for (const [label, url, icon] of [
-      ['Google Maps', event.directionsUrl, 'google-maps.png'],
-      ['Yandex Maps', event.yandexDirectionsUrl, 'yandex-maps.png']
-    ]) {
-      const link = `href="${url.replaceAll('&', '&amp;')}"`;
-      for (const type of ['registered', 'approved', 'reminder']) {
-        const {html, text, attachments} = sent(type)[0].payload;
-        assert.ok(html.includes(link), `${type} HTML is missing ${label}`);
-        assert.ok(html.includes(`src="cid:${icon}"`));
+    const declined = sent('declined')[0].payload;
+    assert.doesNotMatch(declined.html, /cid:event-pass|calendar\.google\.com|\/api\/calendar/);
+    for (const type of ['registered', 'approved', 'reminder']) {
+      const {html, text, attachments} = sent(type)[0].payload;
+      const tentative = type === 'registered';
+      const fileUrl = config.publicOrigin + '/api/calendar?lang=en' + (tentative ? '&tentative=1' : '');
+      const buttons = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+      const found = new Set();
+      for (const [label, url, icon] of [
+        ['Google Maps', event.directionsUrl, 'google-maps.png'],
+        ['Yandex Maps', event.yandexDirectionsUrl, 'yandex-maps.png'],
+        ['Google Calendar', googleCalendarUrl(event, 'en', tentative), 'google-calendar.png'],
+        ['Apple Calendar', fileUrl, 'apple-calendar.png'],
+        ['Outlook', fileUrl, 'outlook.png']
+      ]) {
+        const iconSrc = `src="cid:${icon}"`;
+        const button = buttons.find(([, , body]) => body.includes(iconSrc));
+        assert.ok(button, `${type} HTML is missing the ${label} button`);
+        assert.ok(!found.has(button), `${label} needs its own button`);
+        found.add(button);
+        const [, href, body] = button;
+        assert.equal(href.replaceAll('&amp;', '&'), url);
+        assert.ok(body.includes(label));
         const attachment = attachments.find(item => item.content_id === icon);
         assert.equal(attachment?.content_type, 'image/png');
         assert.match(attachment.content, /^iVBORw0KGgo/);
-        assert.ok(text.includes(`${label} · ${url}`), `${type} text is missing ${label}`);
+        assert.ok(text.includes(label) && text.includes(url), `${type} text is missing ${label}`);
+        assert.ok(!declined.html.includes(iconSrc));
+        assert.ok(!declined.html.includes(`href="${href}"`));
+        assert.ok(!declined.text.includes(url));
       }
-      assert.ok(!sent('declined')[0].payload.html.includes(link));
-      assert.ok(!sent('declined')[0].payload.text.includes(url));
     }
     assert.equal((await call('admin/pass?id=' + second.id, undefined, staff)).status, 404);
     assert.equal((await call('admin/decision', { id: second.id, action: 'approve' }, staff)).status, 409);
