@@ -159,6 +159,16 @@ for (const [engine, databaseUrl] of engines) {
     assert.deepEqual(sent('declined')[0], sent('declined')[1]);
     assert.deepEqual(sent('declined')[0].payload.attachments.map(a => a.content_id), ['association-mark']);
     assert.doesNotMatch(sent('declined')[0].payload.html, /cid:event-pass|calendar.google.com/);
+    for (const [label, url] of [['Google Maps', event.directionsUrl], ['Yandex Maps', event.yandexDirectionsUrl]]) {
+      const link = `href="${url.replaceAll('&', '&amp;')}"`;
+      for (const type of ['registered', 'approved', 'reminder']) {
+        const {html, text} = sent(type)[0].payload;
+        assert.ok(html.includes(link), `${type} HTML is missing ${label}`);
+        assert.ok(text.includes(`${label} · ${url}`), `${type} text is missing ${label}`);
+      }
+      assert.ok(!sent('declined')[0].payload.html.includes(link));
+      assert.ok(!sent('declined')[0].payload.text.includes(url));
+    }
     assert.equal((await call('admin/pass?id=' + second.id, undefined, staff)).status, 404);
     assert.equal((await call('admin/decision', { id: second.id, action: 'approve' }, staff)).status, 409);
   });
