@@ -1,0 +1,118 @@
+package am.aarea.checkin;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+
+import java.io.IOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.util.UUID;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+
+final class Station {
+    private static final String KEY_ALIAS = "aarea.station.access.v1";
+    private final SharedPreferences prefs;
+
+    Station(Context context) {
+        prefs = context.getSharedPreferences("station", Context.MODE_PRIVATE);
+    }
+
+    String origin() { return prefs.getString("origin", ""); }
+    String printer() { return prefs.getString("printer", ""); }
+    int port() { return prefs.getInt("port", 9100); }
+    boolean configured() { return prefs.contains("key") && !printer().isEmpty(); }
+
+    void save(String address, String newKey, String printerIp, String portText) throws Exception {
+        URI uri;
+        try {
+            uri = new URI(address.trim()).normalize();
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Enter a valid HTTPS event address.");
+        }
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
+                || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
+                || !("/".equals(uri.getPath()) || "".equals(uri.getPath()))) {
+            throw new IllegalArgumentException("Use the event’s HTTPS origin, for example https://event.example.com.");
+        }
+        String newOrigin = "https://" + uri.getRawAuthority();
+        String[] octets = printerIp.trim().split("\\.", -1);
+        if (octets.length != 4) throw new IllegalArgumentException("Enter the printer’s IPv4 address.");
+        for (String value : octets) {
+            if (!value.matches("0|[1-9][0-9]{0,2}") || Integer.parseInt(value) > 255) {
+                throw new IllegalArgumentException("Enter the printer’s IPv4 address.");
+            }
+        }
+        int newPort;
+        try {
+            newPort = Integer.parseInt(portText.trim());
+        } catch (NumberFormatException e) {
+            newPort = -1;
+        }
+        if (newPort < 1 || newPort > 65535) throw new IllegalArgumentException("Enter a port from 1 to 65535.");
+        boolean changedOrigin = !newOrigin.equals(origin());
+        if (newKey.trim().isEmpty() && (!configured() || changedOrigin)) {
+            throw new IllegalArgumentException("Enter the scanner key for this event address.");
+        }
+        SharedPreferences.Editor changes = prefs.edit().putString("origin", newOrigin)
+            .putString("printer", printerIp.trim()).putInt("port", newPort);
+        if (!newKey.trim().isEmpty()) {
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, secret());
+            String iv = Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP);
+            byte[] encrypted = cipher.doFinal(newKey.trim().getBytes(StandardCharsets.UTF_8));
+            changes.putString("key", iv + "." + Base64.encodeToString(encrypted, Base64.NO_WRAP));
+        }
+        if (changedOrigin) changes.remove("passHash").remove("requestId");
+        if (!changes.commit()) throw new IOException("Could not save station settings.");
+    }
+
+    String accessKey() throws GeneralSecurityException, IOException {
+        String[] parts = prefs.getString("key", "").split("\\.");
+        if (parts.length != 2) throw new GeneralSecurityException();
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, secret(), new GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)));
+        return new String(cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)), StandardCharsets.UTF_8);
+    }
+
+    // Only the pass fingerprint and request ID survive an interrupted check-in.
+    String requestFor(String token) throws GeneralSecurityException, IOException {
+        String hash = Base64.encodeToString(MessageDigest.getInstance("SHA-256")
+            .digest(token.getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
+        if (hash.equals(prefs.getString("passHash", "")) && prefs.contains("requestId")) {
+            return prefs.getString("requestId", "");
+        }
+        String id = UUID.randomUUID().toString();
+        if (!prefs.edit().putString("passHash", hash).putString("requestId", id).commit()) {
+            throw new IOException("Could not save the scan request.");
+        }
+        return id;
+    }
+
+    // Clear durably before writing to the printer. A later scan then requires an explicit reprint.
+    void finishRequest() throws IOException {
+        if (!prefs.edit().remove("passHash").remove("requestId").commit()) {
+            throw new IOException("Could not finish the scan request.");
+        }
+    }
+
+    private SecretKey secret() throws GeneralSecurityException, IOException {
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        if (store.containsAlias(KEY_ALIAS)) return (SecretKey) store.getKey(KEY_ALIAS, null);
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+        return generator.generateKey();
+    }
+}

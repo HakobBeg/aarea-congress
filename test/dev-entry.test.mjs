@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cp, mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+
+test('launching the dev entry from another directory still approves using the project event', { timeout: 15000 }, async t => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const fixture = await mkdtemp(join(tmpdir(), 'rsvp-dev-entry-'));
+  t.after(() => rm(fixture, { recursive: true, force: true }));
+  await mkdir(join(fixture, 'public'));
+  await Promise.all([
+    cp(join(root, 'dev.mjs'), join(fixture, 'dev.mjs')),
+    cp(join(root, 'lib'), join(fixture, 'lib'), { recursive: true }),
+    cp(join(root, 'public/event.json'), join(fixture, 'public/event.json')),
+    cp(join(root, 'public/brand/logo-en.png'), join(fixture, 'public/brand/logo-en.png')),
+    symlink(join(root, 'node_modules'), join(fixture, 'node_modules'), 'dir')
+  ]);
+  const server = spawn(process.execPath, [join(fixture, 'dev.mjs')], {
+    cwd: tmpdir(), env: { PORT: '0', ADMIN_PASSWORD: 'dev-entry-test', PATH: process.env.PATH },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  t.after(async () => {
+    if (server.exitCode === null && server.signalCode === null) {
+      const stopped = once(server, 'exit');
+      server.kill();
+      await stopped;
+    }
+  });
+
+  let base;
+  for await (const chunk of server.stdout) {
+    base = /http:\/\/127\.0\.0\.1:\d+/.exec(chunk.toString())?.[0];
+    if (base) break;
+  }
+  assert.ok(base, 'dev server announced its local URL');
+  const call = (path, data, cookie) => fetch(base + '/api/' + path, {
+    method: data ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', cookie: cookie || '' },
+    body: data ? JSON.stringify(data) : undefined
+  });
+  const preview = await call('email-preview?type=registered');
+  assert.equal(preview.status, 200);
+  assert.match((await preview.json()).html, /Google Calendar/);
+  const calendar = await call('calendar?lang=hy&tentative=1');
+  assert.equal(calendar.status, 200);
+  assert.match(await calendar.text(), /STATUS:TENTATIVE/);
+  const request = await call('register', { firstName: 'Անի', lastName: 'Սահակյան', email: 'entry@example.test', company: 'AAREA', title: 'Director', kind: 'member' });
+  assert.equal(request.status, 202);
+  const auth = await call('admin/session', { password: 'dev-entry-test' });
+  const cookie = auth.headers.get('set-cookie').split(';')[0];
+  const { registrations } = await (await call('admin/registrations', undefined, cookie)).json();
+  const approved = await call('admin/decision', { id: registrations[0].id, action: 'approve' }, cookie);
+  assert.equal(approved.status, 200);
+  assert.equal((await approved.json()).delivery, 'preview');
+});

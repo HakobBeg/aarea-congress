@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import test from 'node:test';
+import { calendarDownload } from '../lib/calendar-download.mjs';
+import { googleCalendarUrl, renderCalendar } from '../lib/calendar.mjs';
+
+const eventFile = new URL('../public/event.json', import.meta.url);
+const event = JSON.parse(await readFile(eventFile, 'utf8'));
+const unfold = file => file.replaceAll('\r\n ', '');
+
+test('calendar import uses one UID, known start, and UTF-8-safe iCalendar content lines', () => {
+  const english = renderCalendar(event);
+  const armenian = renderCalendar(event, 'hy');
+  const tentative = renderCalendar(event, 'hy', true);
+  assert.ok(armenian.endsWith('END:VCALENDAR\r\n'));
+  assert.ok(!armenian.replaceAll('\r\n', '').includes('\n'));
+  for (const line of armenian.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
+  for (const file of [english, armenian, tentative]) {
+    assert.ok(file.includes('UID:' + event.calendarUid + '\r\n'));
+    assert.ok(file.includes('DTSTART:20261217T150000Z\r\n'));
+    assert.doesNotMatch(file, /\r\n(?:DURATION|DTEND|ATTENDEE|ORGANIZER):/);
+    assert.ok(unfold(file).includes(event.directionsUrl));
+  }
+  assert.ok(unfold(armenian).includes(event.titleHy));
+  assert.ok(unfold(armenian).includes('20:00'));
+  assert.match(armenian, /SEQUENCE:1\r\nSTATUS:CONFIRMED/);
+  assert.match(tentative, /SEQUENCE:0\r\nSTATUS:TENTATIVE/);
+  assert.ok(unfold(tentative).includes('Հայտը սպասում է հաստատման'));
+  const special = unfold(renderCalendar({ ...event, title: 'a\\b, c;\r\nATTENDEE:example' }));
+  assert.ok(special.includes('SUMMARY:a\\\\b\\, c\\;\\nATTENDEE:example\r\n'));
+});
+
+test('Google Calendar template localizes the program and uses the Yerevan start without a made-up end', () => {
+  const url = new URL(googleCalendarUrl(event, 'hy', true));
+  assert.equal(url.origin, 'https://calendar.google.com');
+  assert.equal(url.searchParams.get('action'), 'TEMPLATE');
+  assert.equal(url.searchParams.get('dates'), '20261217T150000Z/20261217T150000Z');
+  assert.equal(url.searchParams.get('stz'), 'Asia/Yerevan');
+  assert.equal(url.searchParams.get('etz'), 'Asia/Yerevan');
+  assert.ok(url.searchParams.get('text').includes(event.titleHy));
+  assert.ok(url.searchParams.get('text').includes('Հայտը սպասում է հաստատման'));
+  assert.equal(url.searchParams.get('location'), event.venueHy);
+  assert.ok(url.searchParams.get('details').includes(event.descriptionHy));
+  assert.ok(url.searchParams.get('details').includes(event.directionsUrl));
+});
+
+test('public calendar download supports imports without an account or registration', async t => {
+  const server = createServer((req, res) => calendarDownload(req, res, eventFile));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/calendar?lang=hy&tentative=1';
+  const get = await fetch(url);
+  assert.equal(get.status, 200);
+  assert.match(get.headers.get('content-type'), /^text\/calendar/);
+  assert.match(get.headers.get('content-disposition'), /attachment; filename="[^"]+\.ics"/);
+  assert.equal(await get.text(), renderCalendar(event, 'hy', true));
+  const head = await fetch(url, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  assert.equal((await fetch(url, { method: 'POST' })).status, 405);
+});

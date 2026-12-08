@@ -1,0 +1,5 @@
+.local/
+.env*
+test/
+android/
+dev.mjs

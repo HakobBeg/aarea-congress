@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#194459">
+  <meta name="description" content="Request a place at the Armenian Association of Real Estate Agencies event. Approved guests receive a QR pass by email.">
+  <title>AAREA Conference &amp; Realtors’ Mega Party · Event registration</title>
+  <link rel="icon" href="/brand/mark.png">
+  <link rel="preload" href="/fonts/noto-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/brand-type.css">
+  <link rel="stylesheet" href="/registration.css">
+  <script type="module" src="/registration.js"></script>
+</head>
+<body>
+  <svg class="definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+    <symbol id="member" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M6.2 15a2.5 2.5 0 0 1 4.6 0m3-5h4m-4 4h3"/></symbol>
+    <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 20v-1a6.5 6.5 0 0 1 13 0v1"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="briefcase" viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V5.8A1.8 1.8 0 0 1 10.3 4h3.4a1.8 1.8 0 0 1 1.8 1.8v1.7M3 12.5a24 24 0 0 0 18 0M12 12v3"/></symbol>
+    <symbol id="ticket" viewBox="0 0 24 24"><path d="M3 7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4.5 12 5 5L20 6.5"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4m9-4v4m-13 3h17"/></symbol>
+    <symbol id="map-pin" viewBox="0 0 24 24"><path d="M19.5 10c0 5.5-7.5 11-7.5 11S4.5 15.5 4.5 10a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  </svg>
+  <a class="skip" href="#registration" data-text="skip">Skip to registration</a>
+  <header class="site-header">
+    <div class="shell header-row">
+      <div class="brand">
+        <img id="brand-logo" class="brand-logo" src="/brand/logo-en.png" alt="Armenian Association of Real Estate Agencies">
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-context" data-text="events">Events</span>
+      </div>
+      <div class="header-tools">
+      <button type="button" class="program-toggle" id="show-program" aria-haspopup="dialog" aria-controls="program-dialog" data-text="showProgram">Program</button>
+      <div class="language" role="group" aria-label="Language" data-aria="language">
+        <svg class="icon" aria-hidden="true"><use href="#globe"/></svg>
+        <button type="button" lang="en" data-lang="en" aria-label="English" aria-pressed="true">EN</button>
+        <span aria-hidden="true" class="language-divider"></span>
+        <button type="button" lang="hy" data-lang="hy" aria-label="Հայերեն" aria-pressed="false">ՀԱՅ</button>
+      </div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="shell event-layout">
+    <section class="invitation" aria-labelledby="event-title">
+      <div class="invitation-ornament" aria-hidden="true">
+        <i></i><i></i><i></i><i></i>
+      </div>
+      <div class="invitation-inner">
+        <h1 id="event-title">AAREA Conference &amp; Realtors’ Mega Party</h1>
+        <div id="event-facts" class="event-facts" hidden>
+          <div id="event-date" class="event-fact" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>
+            <div><strong data-event-value></strong><strong id="compact-date"></strong><span class="fact-detail" id="event-time"></span></div>
+          </div>
+          <div id="event-venue" class="event-fact" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#map-pin"/></svg>
+            <div>
+              <strong id="venue-plain" data-event-value></strong>
+              <a id="directions" hidden target="_blank" rel="noopener noreferrer"><span></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+              <span class="fact-detail" id="event-address"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="registration" class="registration-panel" aria-labelledby="registration-heading" tabindex="-1">
+      <div id="registration-content">
+        <header class="form-heading">
+          <h2 id="registration-heading" data-text="heading">Event registration</h2>
+        </header>
+        <noscript>Enable JavaScript in your browser to submit your registration.</noscript>
+        <form id="request-form" method="post" action="/api/register">
+          <div class="field-grid">
+            <div class="entry-row entry-pair">
+              <label class="entry has-icon">
+                <svg class="icon entry-icon" aria-hidden="true"><use href="#person"/></svg>
+                <input name="firstName" autocomplete="given-name" maxlength="100" placeholder=" " required>
+                <span class="entry-caption" data-text="firstName">First name</span>
+              </label>
+              <label class="entry">
+                <input name="lastName" autocomplete="family-name" maxlength="100" placeholder=" " required>
+                <span class="entry-caption" data-text="lastName">Surname</span>
+              </label>
+            </div>
+            <div class="entry-row">
+              <label class="entry has-icon">
+                <svg class="icon entry-icon" aria-hidden="true"><use href="#mail"/></svg>
+                <input name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@company.com" required>
+                <span class="entry-caption" data-text="email">Email address</span>
+              </label>
+            </div>
+            <div class="entry-row entry-pair">
+              <label class="entry has-icon">
+                <svg class="icon entry-icon" aria-hidden="true"><use href="#briefcase"/></svg>
+                <input name="company" autocomplete="organization" maxlength="160" placeholder=" " required>
+                <span class="entry-caption" data-text="company">Company</span>
+              </label>
+              <label class="entry">
+                <input name="title" autocomplete="organization-title" maxlength="160" placeholder=" " required>
+                <span class="entry-caption" data-text="title">Job title</span>
+              </label>
+            </div>
+          </div>
+          <fieldset class="attendance">
+            <legend data-text="attendance">I’m attending as</legend>
+            <div class="choices">
+              <label class="choice">
+                <input type="radio" name="kind" value="member" checked required>
+                <span class="choice-face"><span class="choice-name"><svg class="icon" aria-hidden="true"><use href="#member"/></svg><span data-text="member">Member</span></span><span class="ticket-stub" aria-hidden="true"><span class="radio-indicator"><svg class="icon"><use href="#check"/></svg></span></span></span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="kind" value="guest">
+                <span class="choice-face"><span class="choice-name"><svg class="icon" aria-hidden="true"><use href="#ticket"/></svg><span data-text="guest">Guest</span></span><span class="ticket-stub" aria-hidden="true"><span class="radio-indicator"><svg class="icon"><use href="#check"/></svg></span></span></span>
+              </label>
+            </div>
+            <div class="invite-field" id="invite-field" hidden>
+              <div class="entry-row">
+                <label class="entry">
+                  <input name="invitedBy" maxlength="200" placeholder=" " disabled>
+                  <span class="entry-caption" data-text="invitedBy">Inviter’s full name</span>
+                </label>
+              </div>
+            </div>
+          </fieldset>
+          <div class="form-action">
+            <p id="form-error" role="alert" hidden></p>
+            <p class="approval-note"><svg class="icon" aria-hidden="true"><use href="#ticket"/></svg><span data-text="intro">After approval, we’ll email your QR entry pass.</span></p>
+            <button type="submit" class="primary" disabled><span data-text="submit">Request to attend</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          </div>
+        </form>
+      </div>
+      <div id="success" class="success" hidden>
+        <div class="success-icon"><svg class="icon" aria-hidden="true"><use href="#check"/></svg></div>
+        <h2 tabindex="-1" id="success-heading" data-text="success">Request received</h2>
+        <p data-text="pending">The organizer will review your request. We’ll email your registration updates to</p>
+        <strong id="submitted-email" dir="auto"></strong>
+        <p><a id="pending-calendar" href="/api/calendar?lang=en&amp;tentative=1" data-text="calendarHold">Save a tentative calendar hold (.ics)</a></p>
+        <div class="success-note"><svg class="icon" aria-hidden="true"><use href="#ticket"/></svg><span data-text="arrival">Bring your QR pass to check in at the event.</span></div>
+      </div>
+    </section>
+    <div id="programme-home">
+    <aside id="programme" class="programme" aria-label="Event program" data-aria="programme">
+      <div id="agenda-block" hidden>
+        <h2 id="programme-heading" data-text="programme">The evening</h2>
+        <ol class="agenda" id="agenda"></ol>
+        <p id="event-description" hidden></p>
+      </div>
+      <div class="host">
+        <img class="host-mark" src="/brand/mark.png" alt="" width="42" height="42">
+        <div><p class="meta-label" data-text="host">Organizer</p><p class="host-name" data-text="hostName">Armenian Association of Real Estate Agencies</p></div>
+      </div>
+    </aside>
+    </div>
+    </div>
+  </main>
+  <dialog id="program-dialog" aria-label="Event program" data-aria="programme">
+    <form method="dialog" class="dialog-bar"><button type="submit" class="program-close" data-text="close">Close</button></form>
+    <p id="program-date"></p>
+    <p id="program-address"></p>
+    <div id="program-content"></div>
+  </dialog>
+</body>
+</html>

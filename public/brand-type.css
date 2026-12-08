@@ -1,0 +1,18 @@
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/fonts/noto-sans-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Armenian";
+  src: url("/fonts/noto-sans-armenian.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0530-058F,U+FB13-FB17;
+}
+:root {
+  --brand-sans: "Noto Sans Armenian", "Noto Sans", Arial, sans-serif;
+}

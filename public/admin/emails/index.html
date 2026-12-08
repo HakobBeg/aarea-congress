@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#00526f">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Email templates · AAREA Events</title>
+  <link rel="icon" href="/brand/mark.png">
+  <link rel="stylesheet" href="/brand-type.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/emails/preview.css">
+  <script type="module" src="/admin/emails/preview.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M7 17 18 6M8 6h10v10"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="ticket" viewBox="0 0 24 24"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zm12 0v2m0 2v2m0 2v2"/></symbol>
+    <symbol id="decision" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 9h6m-6 4h6"/></symbol>
+    <symbol id="remind" viewBox="0 0 24 24"><path d="M5 16c2-2 2-4 2-6a5 5 0 0 1 10 0c0 2 0 4 2 6v1H5zm5 4h4"/></symbol>
+    <symbol id="desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  </svg>
+  <a class="skip-preview" href="#sample">Skip to email preview</a>
+  <header class="mast"><div class="wrap topbar">
+    <div class="identity"><img src="/brand/logo-en.png" alt="Armenian Association of Real Estate Agencies"><span>Organizer desk</span></div>
+    <nav aria-label="Organizer navigation"><a class="return-link" href="/admin/"><svg class="icon" aria-hidden="true"><use href="#back"/></svg>Guest list</a><a class="registration-link" href="/">Registration page<svg class="icon" aria-hidden="true"><use href="#out"/></svg></a></nav>
+  </div></header>
+  <main class="wrap">
+    <h1>Email templates</h1>
+    <div class="preview-grid">
+      <aside class="picker" aria-label="Template selection">
+        <nav class="templates" aria-label="Email templates">
+          <a href="#registered" data-type="registered"><svg class="icon" aria-hidden="true"><use href="#mail"/></svg><span>Registration received</span><svg class="icon trail" aria-hidden="true"><use href="#chevron"/></svg></a>
+          <a href="#approved" data-type="approved"><svg class="icon" aria-hidden="true"><use href="#ticket"/></svg><span>Approval &amp; QR pass</span><svg class="icon trail" aria-hidden="true"><use href="#chevron"/></svg></a>
+          <a href="#declined" data-type="declined"><svg class="icon" aria-hidden="true"><use href="#decision"/></svg><span>Registration declined</span><svg class="icon trail" aria-hidden="true"><use href="#chevron"/></svg></a>
+          <a href="#reminder" data-type="reminder"><svg class="icon" aria-hidden="true"><use href="#remind"/></svg><span>Event reminder</span><svg class="icon trail" aria-hidden="true"><use href="#chevron"/></svg></a>
+        </nav>
+        <label class="compact-picker"><span>Template</span><select id="template-select">
+          <option value="registered">Registration received</option>
+          <option value="approved" selected>Approval &amp; QR pass</option>
+          <option value="declined">Registration declined</option>
+          <option value="reminder">Event reminder</option>
+        </select></label>
+      </aside>
+      <section class="reader" id="sample" aria-label="Sample email preview" tabindex="-1">
+        <div class="toolbar">
+          <div class="switch" role="group" aria-label="Preview format">
+            <button type="button" data-format="html" aria-pressed="true">HTML</button><button type="button" data-format="text" aria-pressed="false">Plain text</button>
+          </div>
+          <div id="width-switch" class="switch" role="group" aria-label="Preview width">
+            <button type="button" data-width="desktop" aria-label="Desktop width" title="Desktop width" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#desktop"/></svg><span>Desktop</span></button>
+            <button type="button" data-width="mobile" aria-label="Mobile width" title="Mobile width" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#phone"/></svg><span>Mobile</span></button>
+          </div>
+        </div>
+        <header class="envelope"><span>Subject</span><h2 id="subject" aria-live="polite">Loading preview…</h2></header>
+        <div class="stage" id="stage" data-width="desktop" aria-busy="true">
+          <div class="preview-paper">
+            <div class="error-box" id="preview-error" role="alert" hidden><p>Couldn’t load this email preview.</p><button type="button" id="retry-preview">Try again</button></div>
+            <iframe id="email-frame" title="Email body" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads" referrerpolicy="no-referrer" hidden></iframe>
+            <pre id="email-text" hidden></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

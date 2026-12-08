@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#00526f">
+  <title>Guest list · AAREA Events</title>
+  <link rel="icon" href="/brand/mark.png">
+  <link rel="stylesheet" href="/brand-type.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script type="module" src="/admin/admin.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap topbar">
+    <div class="identity"><img src="/brand/logo-en.png" alt="Armenian Association of Real Estate Agencies"><span>Organizer desk</span></div>
+    <nav aria-label="Organizer navigation"><a href="/admin/emails/">Email templates</a><a href="/">Registration page <span aria-hidden="true">↗</span></a><button id="signout" type="button" class="text-button" hidden>Sign out</button></nav>
+  </div></header>
+  <main class="wrap">
+    <p id="boot" role="status">Loading guest list…</p>
+    <section id="login" class="login" hidden aria-labelledby="login-title">
+      <span class="event-name"></span>
+      <h1 id="login-title">Organizer sign-in</h1>
+      <p>Sign in to review registration requests and send entry passes.</p>
+      <form id="login-form">
+        <label for="password">Organizer password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button class="primary" type="submit">Sign in</button>
+      </form>
+    </section>
+    <section id="desk" hidden aria-labelledby="desk-title">
+      <div class="desk-header"><div><span class="event-name"></span><h1 id="desk-title">Guest list</h1></div><div class="desk-actions"><button id="remind-all" class="secondary" type="button" hidden>Send reminders</button><button id="refresh" class="secondary" type="button">Refresh list</button></div></div>
+      <div id="batch-progress" role="status" hidden><span></span> <button type="button" class="text-button" id="stop-batch">Stop after this email</button></div>
+      <div class="metrics" aria-label="Registration totals">
+        <div><span>Registrations</span><strong id="count-all">0</strong></div>
+        <div><span>Awaiting review</span><strong id="count-pending">0</strong></div>
+        <div><span>Approved</span><strong id="count-approved">0</strong></div>
+        <div><span>Checked in</span><strong id="count-checked">0</strong></div>
+      </div>
+      <div class="list-controls">
+        <label class="search"><span class="sr-only">Search guest list</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input id="search" type="search" placeholder="Search name, email, or company"></label>
+        <label class="filter">Show <select id="filter"><option value="all">All registrations</option><option value="pending">Awaiting review</option><option value="approved">Approved</option><option value="declined">Declined</option><option value="checked">Checked in</option><option value="retry">Email needs attention</option></select></label>
+      </div>
+      <div id="guests" aria-label="Registrations"></div>
+    </section>
+    <div id="message" role="status" aria-live="polite" hidden></div>
+    <button type="button" class="secondary" id="reconnect" hidden>Try again</button>
+  </main>
+  <dialog id="decline-dialog"><form method="dialog">
+    <h2>Decline this request?</h2><p id="decline-detail"></p>
+    <div class="dialog-actions"><button class="secondary" value="cancel" autofocus>Keep pending</button><button class="danger" value="confirm">Decline request</button></div>
+  </form></dialog>
+  <dialog id="reminder-dialog"><form method="dialog">
+    <h2>Send reminders?</h2><p id="reminder-detail"></p><p>Keep the organizer desk open until sending finishes.</p>
+    <div class="dialog-actions"><button class="secondary" value="cancel" autofocus>Cancel</button><button class="primary" value="confirm">Send reminders</button></div>
+  </form></dialog>
+</body>
+</html>
