@@ -1,5 +1,6 @@
 // The visual design pass used Unslop by Damir Sokolovsky (CC BY 4.0).
 // https://github.com/heydamir/unslop
+import { appPath } from './app-path.js';
 const copy = {
   en: {
     events: "Events",
@@ -225,8 +226,8 @@ function updateLanguage() {
     button.setAttribute("aria-pressed", String(button.dataset.lang === language));
   }
   const logo = document.querySelector("#brand-logo");
-  document.querySelector("#pending-calendar").href = "/api/calendar?lang=" + language + "&tentative=1";
-  logo.src = "/brand/logo-" + language + ".png";
+  document.querySelector("#pending-calendar").href = appPath("api/calendar") + "?lang=" + language + "&tentative=1";
+  logo.src = appPath("brand/logo-" + language + ".png");
   logo.alt = strings.hostName;
   if (submitting) submitButton.querySelector("span").textContent = strings.sending;
   for (const input of form.querySelectorAll('input[aria-invalid="true"]')) updateFieldError(input);
@@ -296,7 +297,7 @@ form.addEventListener("submit", async (event) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
   try {
-    const response = await fetch("/api/register", {
+    const response = await fetch(appPath("api/register"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -332,7 +333,7 @@ form.addEventListener("submit", async (event) => {
 updateAttendance();
 updateLanguage();
 submitButton.disabled = false;
-fetch("/event.json", { cache: "no-cache" })
+fetch(appPath("event.json"), { cache: "no-cache" })
   .then((response) => response.ok ? response.json() : null)
   .then((details) => {
     if (typeof details?.title !== "string" || !details.title.trim()) return;

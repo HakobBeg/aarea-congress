@@ -2,6 +2,11 @@
 
 This project handles registration, organizer approval and door check-in for the December 17 event. The public registration form supports Armenian and English. The organizer desk is at `/admin/`. The Android PDA sends stickers directly to the printer on the venue network.
 
+For the AAREA website installation at `/congress/`, see the [self-hosting guide](deploy/README.md).
+It includes the production Node service, dedicated event database, Caddy routing,
+existing AAREA SMTP configuration and scanner address setup. Root hosting and
+Resend remain supported.
+
 ## Try it locally
 
 Use Node.js 24 and run these commands from the Massive.am workspace.

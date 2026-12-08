@@ -4,6 +4,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:http';
 import jsQR from 'jsqr';
@@ -39,7 +40,7 @@ for (const [engine, databaseUrl] of engines) {
     const config = {
       local: true, adminPassword: 'organizer-test', scannerToken: 'scanner-test', sessionSecret: 'test-secret',
       emailFrom: 'test@example.org', emailKey: 'test-mail', publicOrigin: 'https://event.example.org',
-      eventFile: new URL('../public/event.json', import.meta.url).pathname
+      eventFile: fileURLToPath(new URL('../public/event.json', import.meta.url))
     };
     const mail = [];
     const failNext = new Set(['registered','approved','declined','reminder']);
@@ -204,7 +205,11 @@ test('production refuses local credentials and database fallbacks', () => {
 
 test('historical approval retry preserves the original provider request, key, QR, and sent state', async t => {
   const temp = await mkdtemp(join(tmpdir(), 'aarea-mail-migration-'));
-  t.after(() => rm(temp, {recursive:true, force:true}));
+  let store;
+  t.after(async () => {
+    if (store) await store.close();
+    await rm(temp, { recursive: true, force: true });
+  });
   const sqlitePath = join(temp, 'old.sqlite');
   await (await openStore({ sqlitePath })).close();
   const previous = new DatabaseSync(sqlitePath);
@@ -224,8 +229,7 @@ test('historical approval retry preserves the original provider request, key, QR
     (id,first_name,last_name,email,company,title,kind,status,created_at)
     VALUES (?, 'Անի', 'Սահակյան', 'declined@example.test', 'AAREA', 'Director', 'member', 'declined', ?)`).run(oldDecline, new Date(0).toISOString());
   previous.close();
-  const store = await openStore({ sqlitePath });
-  t.after(() => store.close());
+  store = await openStore({ sqlitePath });
   const legacy = registration(await store.byId(approved));
   assert.equal(legacy.emails.registered, null);
   assert.equal(legacy.emails.reminder, null);

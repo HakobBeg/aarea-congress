@@ -1,0 +1,9 @@
+.git
+.local
+.env*
+!.env.example
+node_modules
+android
+test
+deploy
+README.md

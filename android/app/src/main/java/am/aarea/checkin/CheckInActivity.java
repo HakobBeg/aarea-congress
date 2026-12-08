@@ -207,7 +207,7 @@ public final class CheckInActivity extends Activity {
         LinearLayout form = column(18);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(form);
-        EditText address = formField(form, "Event website", station.origin(), "https://event.example.com", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        EditText address = formField(form, "Event website", station.origin(), "https://aarea.am/congress", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText key = formField(form, "Scanner key", "", station.configured() ? "Leave blank to keep saved key" : "Enter scanner key", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         key.setSaveEnabled(false);
         if (android.os.Build.VERSION.SDK_INT >= 26) key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);

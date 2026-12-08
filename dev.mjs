@@ -1,11 +1,10 @@
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
-import { dirname, extname, resolve, sep } from 'node:path';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { emailPreview } from './lib/email-preview.mjs';
+import { createWebHandler } from './lib/web.mjs';
 import { createApi } from './lib/api.mjs';
-import { calendarDownload } from './lib/calendar-download.mjs';
 import { openStore } from './lib/store.mjs';
 import { loadConfig } from './lib/security.mjs';
 
@@ -29,44 +28,10 @@ const config = loadConfig({ ...credentials, ...takesPrecedence }, { sqlitePath: 
 config.eventFile = resolve(publicRoot, 'event.json');
 const store = await openStore(config);
 const api = createApi(store, config);
-const media = {
-  '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp', '.avif': 'image/avif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff'
-};
-const server = createServer(async (req, res) => {
-  try {
-    const path = decodeURIComponent(new URL(req.url, 'http://local').pathname);
-    if (path === '/api/email-preview') return await emailPreview(req, res, config.eventFile);
-    if (path === '/api/calendar') return await calendarDownload(req, res, config.eventFile);
-    if (path.startsWith('/api/')) return await api(req, res, path);
-    if (!['GET', 'HEAD'].includes(req.method)) {
-      res.writeHead(405, { Allow: 'GET, HEAD' });
-      return res.end();
-    }
-    let file = resolve(publicRoot, '.' + path);
-    if (file !== publicRoot && !file.startsWith(publicRoot + sep)) {
-      res.writeHead(404);
-      return res.end();
-    }
-    if ((await stat(file)).isDirectory()) {
-      if (!path.endsWith('/')) {
-        res.writeHead(308, { Location: path + '/' });
-        return res.end();
-      }
-      file = resolve(file, 'index.html');
-    }
-    const bytes = await readFile(file);
-    res.writeHead(200, { 'Content-Type': media[extname(file)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' });
-    res.end(req.method === 'HEAD' ? undefined : bytes);
-  } catch {
-    res.writeHead(404);
-    res.end('Not found');
-  }
-});
+const server = createServer(createWebHandler({ publicRoot, config, api }));
 const port = Number(process.env.PORT || 4173);
 server.listen(port, '127.0.0.1', () => {
-  console.log('RSVP is ready at http://127.0.0.1:%d/ · staff at /admin/', server.address().port);
+  console.log('RSVP is ready at http://127.0.0.1:%d%s/ · staff at %s/admin/', server.address().port, config.basePath, config.basePath);
   console.log('Local organizer and scanner credentials: %s (environment overrides take precedence).', credentialsFile);
 });
 for (const signal of ['SIGINT', 'SIGTERM']) {

@@ -1,0 +1,40 @@
+{
+    email hakobbeg@gmail.com
+}
+
+aarea.am, www.aarea.am {
+    @congress path /congress /congress/*
+    handle @congress {
+        header X-Frame-Options SAMEORIGIN
+        reverse_proxy congress:4173
+    }
+    handle {
+        root * /srv/frontend
+        try_files {path} /index.html
+        file_server
+    }
+    encode gzip zstd
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+    }
+}
+
+api.aarea.am {
+    reverse_proxy api:3000
+    encode gzip zstd
+}
+
+admin.aarea.am {
+    root * /srv/admin
+    file_server
+    try_files {path} /index.html
+    encode gzip zstd
+    header {
+        X-Robots-Tag "noindex, nofollow"
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+    }
+}

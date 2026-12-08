@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+import { createApi } from '../lib/api.mjs';
+import { openStore } from '../lib/store.mjs';
+import { loadConfig, sessionCookie } from '../lib/security.mjs';
+import { sendInvitation } from '../lib/invitations.mjs';
+import { normalizeBasePath } from '../lib/paths.mjs';
+import { createWebHandler } from '../lib/web.mjs';
+
+test('event URL keeps its subdirectory and scopes the organizer cookie', () => {
+  const config = loadConfig({
+    ADMIN_PASSWORD: 'test-admin', SCANNER_TOKEN: 'test-scanner', SESSION_SECRET: 'test-session',
+    PUBLIC_EVENT_URL: 'https://aarea.am/congress/', BASE_PATH: '/congress',
+  }, { sqlitePath: ':memory:' });
+  assert.equal(config.publicOrigin, 'https://aarea.am');
+  assert.equal(config.publicBaseUrl, 'https://aarea.am/congress/');
+  assert.equal(config.basePath, '/congress');
+  assert.match(sessionCookie(config), /Path=\/congress\/api\/admin;/);
+  assert.match(sessionCookie(config, true), /Path=\/congress\/api\/admin;.*Max-Age=0/);
+  for (const path of ['//example.com', '/../api', '/congress?x=1', '/%2e%2e']) {
+    assert.throws(() => normalizeBasePath(path));
+  }
+  assert.throws(() => loadConfig({
+    PUBLIC_EVENT_URL: 'https://aarea.am/other', BASE_PATH: '/congress',
+  }, { sqlitePath: ':memory:' }), /same path/);
+});
+
+test('congress routes serve assets, keep staff login, send prefixed calendar links and check in a QR pass', async t => {
+  const config = {
+    local: true, basePath: '/congress', adminPassword: 'test-organizer', scannerToken: 'test-scanner',
+    sessionSecret: 'test-session', emailFrom: 'test@example.test', emailKey: 'test-key',
+    publicOrigin: 'https://aarea.am', publicBaseUrl: 'https://aarea.am/congress/',
+    eventFile: fileURLToPath(new URL('../public/event.json', import.meta.url)),
+  };
+  const event = JSON.parse(await readFile(config.eventFile, 'utf8'));
+  event.startsAt = new Date(Date.now() + 86400000).toISOString();
+  const store = await openStore({ sqlitePath: ':memory:' });
+  const messages = [];
+  const api = createApi(store, config, {
+    getEvent: async () => event,
+    sendEmail: (row, conf) => sendInvitation(row, conf, async (_url, options) => {
+      messages.push(JSON.parse(options.body));
+      return Response.json({ id: randomUUID() });
+    }),
+  });
+  const server = createServer(createWebHandler({
+    publicRoot: fileURLToPath(new URL('../public/', import.meta.url)), config, api,
+  }));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await store.close();
+  });
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const base = origin + '/congress/';
+  const request = (path, body, headers = {}, method = body === undefined ? 'GET' : 'POST') => fetch(base + path, {
+    method, headers: { 'Content-Type': 'application/json', ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  const redirect = await fetch(origin + '/congress?lang=hy', { redirect: 'manual' });
+  assert.equal(redirect.status, 308);
+  assert.equal(redirect.headers.get('location'), '/congress/?lang=hy');
+  for (const path of ['/', '/api/admin/registrations', '/congress-other/', '/congress/../package.json', '/congress/%2Eenv']) {
+    assert.equal((await fetch(origin + path)).status, 404, path);
+  }
+  for (const path of ['', 'admin/', 'admin/emails/']) {
+    const page = await request(path);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    for (const [, attr] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
+      const url = new URL(attr.replaceAll('&amp;', '&'), base + path);
+      if (url.origin !== origin || !/\.(?:css|js|png|woff2)$/.test(url.pathname)) continue;
+      assert.ok(url.pathname.startsWith('/congress/'), url.href);
+      assert.equal((await fetch(url)).status, 200, url.href);
+    }
+  }
+  const adminRedirect = await fetch(base + 'admin?filter=pending', { redirect: 'manual' });
+  assert.equal(adminRedirect.headers.get('location'), '/congress/admin/?filter=pending');
+  assert.equal((await request('api/admin/registrations')).status, 401);
+  assert.equal((await request('healthz')).status, 200);
+
+  const form = {
+    firstName: 'Ani', lastName: 'Test', email: 'congress@example.test', company: 'Test Realty',
+    title: 'Agent', kind: 'guest', invitedBy: 'Test host',
+  };
+  assert.equal((await request('api/register', form)).status, 202);
+  assert.ok(messages[0].html.includes('https://aarea.am/congress/api/calendar'));
+  const login = await request('api/admin/session', { password: config.adminPassword });
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get('set-cookie');
+  assert.match(cookie, /Path=\/congress\/api\/admin;/);
+  const staff = { cookie: cookie.split(';')[0] };
+  const { registrations } = await (await request('api/admin/registrations', undefined, staff)).json();
+  assert.equal(registrations.length, 1);
+  const approved = await request('api/admin/decision', { id: registrations[0].id, action: 'approve' }, staff);
+  assert.equal(approved.status, 200);
+  assert.equal((await approved.json()).delivery, 'sent');
+  assert.ok(messages[1].attachments.some(item => item.filename === 'event-pass.png'));
+  assert.ok(messages[1].html.includes('https://aarea.am/congress/api/calendar'));
+  const row = await store.byId(registrations[0].id);
+  const scanner = { authorization: 'Bearer ' + config.scannerToken };
+  assert.equal((await request('api/check-in', { token: row.pass_token })).status, 401);
+  const scan = await request('api/check-in', { token: row.pass_token, requestId: randomUUID() }, scanner);
+  assert.equal((await scan.json()).status, 'checked_in');
+  const repeated = await request('api/check-in', { token: row.pass_token, requestId: randomUUID() }, scanner);
+  assert.equal((await repeated.json()).status, 'already_checked_in');
+  const calendar = await request('api/calendar?lang=hy');
+  assert.equal(calendar.status, 200);
+  assert.match(calendar.headers.get('content-type'), /^text\/calendar/);
+  const preview = await (await request('api/email-preview?type=approved')).json();
+  assert.ok(preview.html.includes('/congress/brand/logo-en.png'));
+  assert.ok(preview.html.includes('/congress/api/calendar'));
+  const logout = await request('api/admin/session', undefined, staff, 'DELETE');
+  assert.match(logout.headers.get('set-cookie'), /Path=\/congress\/api\/admin;.*Max-Age=0/);
+});

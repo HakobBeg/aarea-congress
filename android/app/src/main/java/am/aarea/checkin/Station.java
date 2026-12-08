@@ -40,10 +40,11 @@ final class Station {
         }
         if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
                 || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
-                || !("/".equals(uri.getPath()) || "".equals(uri.getPath()))) {
-            throw new IllegalArgumentException("Use the event’s HTTPS origin, for example https://event.example.com.");
+                || !uri.getPath().matches("(?:/[A-Za-z0-9_-]+)*/?")) {
+            throw new IllegalArgumentException("Use the event’s HTTPS address, for example https://aarea.am/congress.");
         }
-        String newOrigin = "https://" + uri.getRawAuthority();
+        String eventPath = uri.getPath().replaceAll("/+$", "");
+        String newOrigin = "https://" + uri.getRawAuthority() + eventPath;
         String[] octets = printerIp.trim().split("\\.", -1);
         if (octets.length != 4) throw new IllegalArgumentException("Enter the printer’s IPv4 address.");
         for (String value : octets) {

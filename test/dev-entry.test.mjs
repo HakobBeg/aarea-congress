@@ -10,7 +10,15 @@ import { once } from 'node:events';
 test('launching the dev entry from another directory still approves using the project event', { timeout: 15000 }, async t => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const fixture = await mkdtemp(join(tmpdir(), 'rsvp-dev-entry-'));
-  t.after(() => rm(fixture, { recursive: true, force: true }));
+  let server;
+  t.after(async () => {
+    if (server && server.exitCode === null && server.signalCode === null) {
+      const stopped = once(server, 'exit');
+      server.kill();
+      await stopped;
+    }
+    await rm(fixture, { recursive: true, force: true });
+  });
   await mkdir(join(fixture, 'public'));
   await Promise.all([
     cp(join(root, 'dev.mjs'), join(fixture, 'dev.mjs')),
@@ -18,20 +26,12 @@ test('launching the dev entry from another directory still approves using the pr
     cp(join(root, 'public/event.json'), join(fixture, 'public/event.json')),
     cp(join(root, 'public/brand/logo-en.png'), join(fixture, 'public/brand/logo-en.png')),
     cp(join(root, 'public/brand/email-icons'), join(fixture, 'public/brand/email-icons'), { recursive: true }),
-    symlink(join(root, 'node_modules'), join(fixture, 'node_modules'), 'dir')
+    symlink(join(root, 'node_modules'), join(fixture, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
   ]);
-  const server = spawn(process.execPath, [join(fixture, 'dev.mjs')], {
+  server = spawn(process.execPath, [join(fixture, 'dev.mjs')], {
     cwd: tmpdir(), env: { PORT: '0', ADMIN_PASSWORD: 'dev-entry-test', PATH: process.env.PATH },
     stdio: ['ignore', 'pipe', 'pipe']
   });
-  t.after(async () => {
-    if (server.exitCode === null && server.signalCode === null) {
-      const stopped = once(server, 'exit');
-      server.kill();
-      await stopped;
-    }
-  });
-
   let base;
   for await (const chunk of server.stdout) {
     base = /http:\/\/127\.0\.0\.1:\d+/.exec(chunk.toString())?.[0];

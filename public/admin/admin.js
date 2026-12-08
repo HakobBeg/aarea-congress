@@ -1,3 +1,5 @@
+import { appPath } from '../app-path.js';
+
 const byId = id => document.getElementById(id);
 const guestList = byId('guests');
 const statuses = { pending: 'Awaiting review', approved: 'Approved', declined: 'Declined' };
@@ -26,7 +28,7 @@ async function request(path, {method = 'GET', data} = {}) {
     options.headers = { 'Content-Type': 'application/json' };
     options.body = JSON.stringify(data);
   }
-  const response = await fetch('/api/admin/' + path, options);
+  const response = await fetch(appPath('api/admin/' + path), options);
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw Object.assign(new Error(result.error || 'The organizer service is unavailable. Try again.'), { status: response.status });
@@ -113,7 +115,7 @@ function renderRow(person) {
   if (canRemind(person) && retryable(person,'reminder')) actions.append(actionButton('Retry reminder', 'secondary', 'retry_email', person, 'reminder'));
   if (person.status === 'approved' && person.emailStatus === 'preview') {
     const link = element('a', 'View QR preview ↗', 'secondary');
-    link.href = '/api/admin/pass?id=' + encodeURIComponent(person.id);
+    link.href = appPath('api/admin/pass') + '?id=' + encodeURIComponent(person.id);
     link.target = '_blank';
     link.rel = 'noopener';
     actions.append(link);
@@ -273,7 +275,7 @@ byId('reconnect').addEventListener('click', load);
 byId('filter').addEventListener('change', render);
 byId('search').addEventListener('input', render);
 window.addEventListener('pageshow', event => { if (event.persisted) load(); });
-fetch('/event.json').then(res => res.json()).then(event => {
+fetch(appPath('event.json')).then(res => res.json()).then(event => {
   eventStartsAt = Date.parse(event.startsAt) || 0;
   document.querySelectorAll('.event-name').forEach(label => { label.textContent = event.title; });
   render();

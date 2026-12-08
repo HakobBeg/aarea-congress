@@ -1,3 +1,5 @@
+import { appPath } from '../../app-path.js';
+
 const frame = document.getElementById('email-frame');
 const plain = document.getElementById('email-text');
 const subject = document.getElementById('subject');
@@ -42,7 +44,7 @@ async function load() {
   subject.textContent = 'Loading preview…';
   showFormat();
   try {
-    const response = await fetch('/api/email-preview?type=' + type, { cache: 'no-cache' });
+    const response = await fetch(appPath('api/email-preview') + '?type=' + type, { cache: 'no-cache' });
     if (!response.ok) throw new Error('Preview unavailable');
     const data = await response.json();
     if (version !== latest) return;

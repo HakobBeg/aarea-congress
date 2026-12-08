@@ -1,0 +1,55 @@
+name: aarea-congress
+
+services:
+  congress-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: congress
+      POSTGRES_DB: aarea_congress_2026
+      POSTGRES_PASSWORD: ${CONGRESS_POSTGRES_PASSWORD:?Set a random hex database password in .env.local}
+    volumes:
+      - congress_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U congress -d aarea_congress_2026"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [database]
+
+  congress:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://congress:${CONGRESS_POSTGRES_PASSWORD:?Required}@congress-db:5432/aarea_congress_2026
+      BASE_PATH: /congress
+      PUBLIC_EVENT_URL: https://aarea.am/congress
+      TRUST_PROXY: "true"
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set a new congress organizer password}
+      SCANNER_TOKEN: ${SCANNER_TOKEN:?Set the congress scanner credential}
+      SESSION_SECRET: ${SESSION_SECRET:?Set the congress session secret}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+    depends_on:
+      congress-db:
+        condition: service_healthy
+    expose: ["4173"]
+    networks:
+      - database
+      - aarea
+
+networks:
+  database:
+    internal: true
+  aarea:
+    external: true
+    name: ${AAREA_DOCKER_NETWORK:-aarea_default}
+
+volumes:
+  congress_pgdata:
