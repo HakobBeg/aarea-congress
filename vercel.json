@@ -4,7 +4,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/**/*.mjs": {
-      "includeFiles": "public/{event.json,brand/logo-en.png,brand/email-icons/*.png}",
+      "includeFiles": "public/{event.json,registration-receipt.mjs,brand/logo-en.png,brand/email-icons/*.png}",
       "maxDuration": 30
     }
   },

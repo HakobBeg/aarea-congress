@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID, createHash } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -32,6 +32,12 @@ async function testDatabase(t, databaseUrl) {
 
 const engines = [['SQLite', null]];
 if (process.env.RSVP_TEST_DATABASE_URL) engines.push(['PostgreSQL', process.env.RSVP_TEST_DATABASE_URL]);
+const receiptParagraphs = [
+  'Ողջույն!',
+  'Շնորհակալություն գրանցվելու համար։ Մենք արդեն աշխատում ենք Ձեր QR անցագրի վրա և կուղարկենք այն այս նույն հասցեով պատրաստ լինելուն պես։',
+  'Hello!',
+  'Thank you for registering! We are already preparing your QR pass and will send it to this same email address as soon as it is ready.'
+];
 
 for (const [engine, databaseUrl] of engines) {
   test(`${engine}: registration, approval, email retry, QR scan, concurrent check-in`, async t => {
@@ -50,6 +56,11 @@ for (const [engine, databaseUrl] of engines) {
     });
     const sent = type => mail.filter(message => message.type === type);
     const event = JSON.parse(await readFile(new URL('../public/event.json', import.meta.url), 'utf8'));
+    const previousLocation = {
+      venue: 'Unpublished hall', venueHy: 'Չհրապարակված սրահ',
+      directionsUrl: 'https://unpublished.example/google', yandexDirectionsUrl: 'https://unpublished.example/yandex'
+    };
+    Object.assign(event, previousLocation);
     event.startsAt = new Date(Date.now() + 86400000).toISOString();
     const api = createApi(store, config, { sendEmail, getEvent: async () => event });
     const server = createServer(api);
@@ -89,8 +100,9 @@ for (const [engine, databaseUrl] of engines) {
     assert.deepEqual(sent('registered')[0], sent('registered')[1]);
     const receipt = sent('registered')[0].payload;
     const calendar = payload => Buffer.from(payload.attachments.find(item => item.filename.endsWith('.ics')).content, 'base64').toString();
-    assert.match(calendar(receipt), /STATUS:TENTATIVE/);
-    assert.match(receipt.html, /event.example.org\/api\/calendar/);
+    assert.equal(receipt.text, receiptParagraphs.join('\n\n'));
+    for (const paragraph of receiptParagraphs) assert.ok(receipt.html.includes(paragraph));
+    assert.deepEqual(receipt.attachments.map(item => item.content_id), ['association-mark']);
     assert.doesNotMatch(receipt.html, /cid:event-pass/);
     assert.equal((await call('admin/decision', {id, action:'remind'}, staff)).status, 409);
     assert.equal((await call('check-in', { token: id }, auth)).status, 404);
@@ -104,9 +116,9 @@ for (const [engine, databaseUrl] of engines) {
     assert.deepEqual(sent('approved')[0], sent('approved')[1]);
     const invitation = sent('approved')[1].payload;
     assert.match(invitation.html, /17 December/);
-    assert.match(invitation.text, /Yerevan/);
+    assert.ok(invitation.text.includes(event.dateLabel));
     assert.match(calendar(invitation), /STATUS:CONFIRMED/);
-    assert.match(invitation.html, /Երևան/);
+    assert.ok(invitation.html.includes(event.dateLabelHy));
     assert.equal(invitation.to[0], 'ani@example.com');
     const bytes = Buffer.from(invitation.attachments[0].content, 'base64');
     const remind = () => call('admin/decision', {id, action:'remind'}, staff);
@@ -115,14 +127,14 @@ for (const [engine, databaseUrl] of engines) {
     assert.equal((await remind()).status, 409);
     event.startsAt = futureStart;
     assert.equal((await (await remind()).json()).delivery, 'failed');
-    const originalVenue = event.venue;
-    event.venue = 'Changed venue after first attempt';
+    const originalTitle = event.title;
+    event.title = 'Changed title after first attempt';
     await Promise.all([retry('reminder'), remind(), retry('reminder')]);
     assert.equal(sent('reminder').length, 2);
     assert.deepEqual(sent('reminder')[0], sent('reminder')[1]);
-    assert.match(sent('reminder')[0].payload.text, /O₂ Gardens/);
+    assert.ok(sent('reminder')[0].payload.text.includes(originalTitle));
     assert.equal(sent('reminder')[0].payload.attachments.find(a => a.content_id === 'event-pass').content, bytes.toString('base64'));
-    event.venue = originalVenue;
+    event.title = originalTitle;
     assert.equal((await retry('registered')).status, 409);
     assert.equal((await (await remind()).json()).delivery, 'sent');
     const png = PNG.sync.read(bytes);
@@ -161,16 +173,24 @@ for (const [engine, databaseUrl] of engines) {
     assert.deepEqual(sent('declined')[0].payload.attachments.map(a => a.content_id), ['association-mark']);
     const declined = sent('declined')[0].payload;
     assert.doesNotMatch(declined.html, /cid:event-pass|calendar\.google\.com|\/api\/calendar/);
-    for (const type of ['registered', 'approved', 'reminder']) {
+    for (const type of ['registered', 'approved', 'reminder', 'declined']) {
       const {html, text, attachments} = sent(type)[0].payload;
-      const tentative = type === 'registered';
-      const fileUrl = config.publicOrigin + '/api/calendar?lang=en' + (tentative ? '&tentative=1' : '');
+      for (const value of Object.values(previousLocation)) {
+        assert.ok(!html.includes(value));
+        assert.ok(!text.includes(value));
+      }
+      assert.ok(!attachments.some(item => item.filename.endsWith('-maps.png')));
+    }
+    for (const type of ['approved', 'reminder']) {
+      const {html, text, attachments} = sent(type)[0].payload;
+      const fileUrl = config.publicOrigin + '/api/calendar?lang=en';
+      const imported = calendar(sent(type)[0].payload).replaceAll('\r\n ', '');
+      assert.doesNotMatch(imported, /\r\nLOCATION:/);
+      for (const value of Object.values(previousLocation)) assert.ok(!imported.includes(value));
       const buttons = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
       const found = new Set();
       for (const [label, url, icon] of [
-        ['Google Maps', event.directionsUrl, 'google-maps.png'],
-        ['Yandex Maps', event.yandexDirectionsUrl, 'yandex-maps.png'],
-        ['Google Calendar', googleCalendarUrl(event, 'en', tentative), 'google-calendar.png'],
+        ['Google Calendar', googleCalendarUrl(event), 'google-calendar.png'],
         ['Apple Calendar', fileUrl, 'apple-calendar.png'],
         ['Outlook', fileUrl, 'outlook.png']
       ]) {
@@ -202,7 +222,43 @@ test('production refuses local credentials and database fallbacks', () => {
   assert.throws(() => loadConfig({ ...partial, VERCEL: '1', NODE_ENV: 'development' }, { sqlitePath: ':memory:' }), /production database/);
 });
 
-test('historical approval retry preserves the original provider request, key, QR, and sent state', async t => {
+test('an unversioned failed receipt is refreshed once, keeping its recipients, sender and idempotency key', async t => {
+  const store = await openStore({sqlitePath: ':memory:'});
+  t.after(() => store.close());
+  const config = { emailKey: 'fake', emailFrom: 'new-sender@example.test' };
+  const event = {version: 3, title: 'Conference', venue: 'Former venue'};
+  const id = await store.register({
+    firstName: 'Անի', lastName: 'Սահակյան', email: 'ani@example.test', company: 'AAREA', title: 'Director', kind: 'member', invitedBy: null
+  }, event);
+  const old = await store.claimDelivery(id, 'registered');
+  const original = {
+    from: 'original-sender@example.test', to: ['original-recipient@example.test'],
+    subject: 'Old receipt', html: '<p>Former venue</p>', text: 'Old receipt text', attachments: []
+  };
+  await store.savePayload(id, 'registered', old.email_attempt, original);
+  await store.finishDelivery(id, 'registered', old.email_attempt, 'failed');
+  const calls = [];
+  const sender = (row, conf) => sendInvitation(row, conf, async (_, request) => {
+    calls.push({key: request.headers['Idempotency-Key'], body: request.body});
+    return calls.length === 1 ? new Response(null, {status: 409}) : Response.json({id: 'test'});
+  });
+  const first = await deliver(store, id, 'registered', config, sender);
+  assert.equal(registration(first).emails.registered.status, 'failed');
+  assert.equal(calls[0].key, 'event-registered/' + id);
+  const body = JSON.parse(calls[0].body);
+  assert.equal(body.from, original.from);
+  assert.deepEqual(body.to, original.to);
+  assert.equal(body.text, receiptParagraphs.join('\n\n'));
+  assert.doesNotMatch(body.html, /Former venue|Old receipt/);
+  assert.deepEqual(body.attachments.map(item => item.content_id), ['association-mark']);
+  // Even if assets become unavailable, this retry uses the saved, refreshed bytes.
+  const second = await deliver(store, id, 'registered', {...config, eventFile: '/missing/event.json'}, sender);
+  assert.equal(registration(second).emails.registered.status, 'sent');
+  await deliver(store, id, 'registered', config, sender);
+  assert.deepEqual(calls, [calls[0], calls[0]]);
+});
+
+test('a legacy approval omits its withdrawn venue and retains the original pass, key and sent state', async t => {
   const temp = await mkdtemp(join(tmpdir(), 'aarea-mail-migration-'));
   t.after(() => rm(temp, {recursive:true, force:true}));
   const sqlitePath = join(temp, 'old.sqlite');
@@ -238,11 +294,18 @@ test('historical approval retry preserves the original provider request, key, QR
   }
   const calls = [];
   const sender = (row, conf) => sendInvitation(row, conf, async (_, request) => {
-    calls.push({ key: request.headers['Idempotency-Key'], digest: createHash('sha256').update(request.body).digest('hex') });
+    calls.push({ key: request.headers['Idempotency-Key'], body: JSON.parse(request.body) });
     return Response.json({id: 'test'});
   });
   await deliver(store, approved, 'approved', config, sender);
   await deliver(store, sent, 'approved', config, sender);
-  assert.deepEqual(calls, [{key:'event-pass/' + approved, digest:'5c59757b575918b47b82d2547e40eb0076b5da245bf91bc9926a07e115cf31cd'}]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].key, 'event-pass/' + approved);
+  const body = calls[0].body;
+  assert.deepEqual(body.to, ['ani@example.test']);
+  assert.match(body.text, /17 December/);
+  assert.doesNotMatch(body.text + body.html, /Yerevan|Երևան/);
+  const png = PNG.sync.read(Buffer.from(body.attachments[0].content, 'base64'));
+  assert.equal(jsQR(new Uint8ClampedArray(png.data), png.width, png.height).data, 'aarea1.old-pass');
   assert.equal(registration(await store.byId(approved)).emails.approved.status, 'sent');
 });

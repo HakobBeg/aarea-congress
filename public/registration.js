@@ -1,10 +1,11 @@
 // The visual design pass used Unslop by Damir Sokolovsky (CC BY 4.0).
 // https://github.com/heydamir/unslop
+import { registrationReceiptCard } from './registration-receipt.mjs';
+
 const copy = {
   en: {
     events: "Events",
     skip: "Skip to registration",
-    directions: "Get directions",
     language: "Language",
     programme: "The evening",
     showProgram: "Program",
@@ -26,9 +27,9 @@ const copy = {
     submit: "Request to attend",
     sending: "Sending request…",
     success: "Request received",
-    pending: "The organizer will review your request. We’ll email your registration updates to",
+    receiptHeading: "Registration email preview",
+    recipient: "To",
     calendarHold: "Save a tentative calendar hold (.ics)",
-    arrival: "Bring your QR pass to check in at the event.",
     required: "Please complete this field.",
     invalidEmail: "Enter a valid email address.",
     invalid: "Please check your registration details and try again.",
@@ -39,7 +40,6 @@ const copy = {
   hy: {
     events: "Միջոցառումներ",
     skip: "Անցնել գրանցմանը",
-    directions: "Բացել երթուղին",
     language: "Լեզու",
     programme: "Երեկոյի ծրագիր",
     showProgram: "Ծրագիր",
@@ -61,9 +61,9 @@ const copy = {
     submit: "Ուղարկել հայտը",
     sending: "Հայտն ուղարկվում է…",
     success: "Հայտն ստացվել է",
-    pending: "Կազմակերպիչը կդիտարկի ձեր հայտը։ Գրանցման վերաբերյալ նամակները կուղարկենք հետևյալ հասցեին՝",
+    receiptHeading: "Գրանցման նամակի նախադիտում",
+    recipient: "Ստացող՝",
     calendarHold: "Նախապես նշել օրացույցում (.ics)",
-    arrival: "Միջոցառման մուտքի մոտ ներկայացրեք QR անցագիրը։",
     required: "Լրացրեք այս դաշտը։",
     invalidEmail: "Մուտքագրեք վավեր էլեկտրոնային հասցե։",
     invalid: "Ստուգեք մուտքագրված տվյալները և կրկին փորձեք։",
@@ -182,27 +182,6 @@ function updateEvent() {
   }));
   document.title = title + " · " + copy[language].heading;
   updateDate();
-  const venue = localized("venueName") || localized("venue");
-  document.querySelector("#program-address").textContent = localized("venue") || [venue, localized("address")].filter(Boolean).join(", ");
-  document.querySelector("#event-venue").hidden = !venue;
-  document.querySelector("#event-address").textContent = localized("address");
-  const plainVenue = document.querySelector("#venue-plain");
-  plainVenue.textContent = venue;
-  const directions = document.querySelector("#directions");
-  if (typeof eventDetails.directionsUrl === "string" && eventDetails.directionsUrl.startsWith("https://")) {
-    directions.href = eventDetails.directionsUrl;
-    directions.querySelector("span").textContent = venue;
-    directions.setAttribute("aria-label", venue + " · " + copy[language].directions);
-    directions.title = copy[language].directions;
-    directions.hidden = false;
-    plainVenue.hidden = true;
-  } else {
-    directions.removeAttribute("href");
-    directions.hidden = true;
-    plainVenue.hidden = false;
-  }
-  const facts = document.querySelector("#event-facts");
-  facts.hidden = !facts.querySelector(".event-fact:not([hidden])");
   updateAgenda();
 }
 
@@ -312,6 +291,7 @@ form.addEventListener("submit", async (event) => {
       return;
     }
     document.querySelector("#submitted-email").textContent = data.email;
+    document.querySelector("#receipt-card").innerHTML = registrationReceiptCard("/brand/logo-en.png");
     document.querySelector("#registration-content").hidden = true;
     document.querySelector("#registration").setAttribute("aria-labelledby", "success-heading");
     document.querySelector("#success").hidden = false;

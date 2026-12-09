@@ -198,7 +198,7 @@ async function decide(id, action, retryType) {
 
 byId('remind-all').addEventListener('click', () => {
   const count = rows.filter(newReminder).length;
-  byId('reminder-detail').textContent = 'Send the schedule, directions and personal QR pass to ' + count + ' approved ' +
+  byId('reminder-detail').textContent = 'Send the schedule and personal QR pass to ' + count + ' approved ' +
     (count === 1 ? 'guest who has' : 'guests who have') + ' yet to check in or receive a reminder. This includes everyone eligible in the guest list.';
   byId('reminder-dialog').returnValue = '';
   byId('reminder-dialog').showModal();

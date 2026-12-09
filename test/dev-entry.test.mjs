@@ -16,6 +16,7 @@ test('launching the dev entry from another directory still approves using the pr
     cp(join(root, 'dev.mjs'), join(fixture, 'dev.mjs')),
     cp(join(root, 'lib'), join(fixture, 'lib'), { recursive: true }),
     cp(join(root, 'public/event.json'), join(fixture, 'public/event.json')),
+    cp(join(root, 'public/registration-receipt.mjs'), join(fixture, 'public/registration-receipt.mjs')),
     cp(join(root, 'public/brand/logo-en.png'), join(fixture, 'public/brand/logo-en.png')),
     cp(join(root, 'public/brand/email-icons'), join(fixture, 'public/brand/email-icons'), { recursive: true }),
     symlink(join(root, 'node_modules'), join(fixture, 'node_modules'), 'dir')
@@ -45,9 +46,15 @@ test('launching the dev entry from another directory still approves using the pr
   });
   const preview = await call('email-preview?type=registered');
   assert.equal(preview.status, 200);
-  const {html} = await preview.json();
+  const receipt = await preview.json();
+  assert.match(receipt.text, /^Ողջույն!\n\n/);
+  assert.ok(receipt.html.includes('Hello!'));
+  assert.doesNotMatch(receipt.html, /Example Realty|Անի|Google Calendar|Google Maps|Yandex Maps/);
+  const approvedPreview = await call('email-preview?type=approved');
+  assert.equal(approvedPreview.status, 200);
+  const {html} = await approvedPreview.json();
   assert.match(html, /Google Calendar/);
-  for (const icon of ['google-maps.png', 'yandex-maps.png', 'google-calendar.png', 'apple-calendar.png', 'outlook.png']) {
+  for (const icon of ['google-calendar.png', 'apple-calendar.png', 'outlook.png']) {
     const path = '/brand/email-icons/' + icon;
     assert.ok(html.includes(`src="${path}"`));
     const image = await fetch(base + path);
@@ -56,7 +63,9 @@ test('launching the dev entry from another directory still approves using the pr
   }
   const calendar = await call('calendar?lang=hy&tentative=1');
   assert.equal(calendar.status, 200);
-  assert.match(await calendar.text(), /STATUS:TENTATIVE/);
+  const calendarText = await calendar.text();
+  assert.match(calendarText, /STATUS:TENTATIVE/);
+  assert.doesNotMatch(calendarText, /\r\nLOCATION:/);
   const request = await call('register', { firstName: 'Անի', lastName: 'Սահակյան', email: 'entry@example.test', company: 'AAREA', title: 'Director', kind: 'member' });
   assert.equal(request.status, 202);
   const auth = await call('admin/session', { password: 'dev-entry-test' });

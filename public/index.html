@@ -23,7 +23,6 @@
     <symbol id="ticket" viewBox="0 0 24 24"><path d="M3 7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m4.5 12 5 5L20 6.5"/></symbol>
     <symbol id="calendar" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4m9-4v4m-13 3h17"/></symbol>
-    <symbol id="map-pin" viewBox="0 0 24 24"><path d="M19.5 10c0 5.5-7.5 11-7.5 11S4.5 15.5 4.5 10a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
   </svg>
   <a class="skip" href="#registration" data-text="skip">Skip to registration</a>
   <header class="site-header">
@@ -52,19 +51,9 @@
       </div>
       <div class="invitation-inner">
         <h1 id="event-title">AAREA Conference &amp; Realtors’ Mega Party</h1>
-        <div id="event-facts" class="event-facts" hidden>
-          <div id="event-date" class="event-fact" hidden>
-            <svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>
-            <div><strong data-event-value></strong><strong id="compact-date"></strong><span class="fact-detail" id="event-time"></span></div>
-          </div>
-          <div id="event-venue" class="event-fact" hidden>
-            <svg class="icon" aria-hidden="true"><use href="#map-pin"/></svg>
-            <div>
-              <strong id="venue-plain" data-event-value></strong>
-              <a id="directions" hidden target="_blank" rel="noopener noreferrer"><span></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-              <span class="fact-detail" id="event-address"></span>
-            </div>
-          </div>
+        <div id="event-date" class="event-fact" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>
+          <div><strong data-event-value></strong><strong id="compact-date"></strong><span class="fact-detail" id="event-time"></span></div>
         </div>
       </div>
     </section>
@@ -135,12 +124,16 @@
         </form>
       </div>
       <div id="success" class="success" hidden>
-        <div class="success-icon"><svg class="icon" aria-hidden="true"><use href="#check"/></svg></div>
-        <h2 tabindex="-1" id="success-heading" data-text="success">Request received</h2>
-        <p data-text="pending">The organizer will review your request. We’ll email your registration updates to</p>
-        <strong id="submitted-email" dir="auto"></strong>
+        <div class="success-status">
+          <span class="success-icon"><svg class="icon" aria-hidden="true"><use href="#check"/></svg></span>
+          <h2 tabindex="-1" id="success-heading" data-text="success">Request received</h2>
+        </div>
+        <section class="receipt-preview" aria-labelledby="receipt-heading">
+          <h3 id="receipt-heading" data-text="receiptHeading">Registration email preview</h3>
+          <p class="receipt-recipient"><span data-text="recipient">To</span> <bdi id="submitted-email"></bdi></p>
+          <div id="receipt-card"></div>
+        </section>
         <p><a id="pending-calendar" href="/api/calendar?lang=en&amp;tentative=1" data-text="calendarHold">Save a tentative calendar hold (.ics)</a></p>
-        <div class="success-note"><svg class="icon" aria-hidden="true"><use href="#ticket"/></svg><span data-text="arrival">Bring your QR pass to check in at the event.</span></div>
       </div>
     </section>
     <div id="programme-home">
@@ -161,7 +154,6 @@
   <dialog id="program-dialog" aria-label="Event program" data-aria="programme">
     <form method="dialog" class="dialog-bar"><button type="submit" class="program-close" data-text="close">Close</button></form>
     <p id="program-date"></p>
-    <p id="program-address"></p>
     <div id="program-content"></div>
   </dialog>
 </body>

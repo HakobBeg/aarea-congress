@@ -21,14 +21,14 @@ Open [registration](http://127.0.0.1:4173/) or the [organizer desk](http://127.0
 
 ## Attendee emails and calendar entries
 
-Each email has Armenian and English HTML and plain-text content with the host, event name, date, Yerevan time, program and venue address. The [sample gallery](http://127.0.0.1:4173/admin/emails/) renders the same templates as the mail sender.
+Emails are available in Armenian and English as HTML and plain text. After a successful registration, the confirmation page displays the same bilingual receipt card as the first email. All four emails can be viewed in the [sample gallery](http://127.0.0.1:4173/admin/emails/).
 
 | Email | Trigger | What the attendee receives |
 | --- | --- | --- |
-| Registration received | First registration for that email | Request summary, organizer review status, directions and an optional tentative calendar hold |
-| Approval | Organizer approves | Personal QR pass, check-in instructions, directions and confirmed calendar entry |
+| Registration received | First registration for that email | A thank-you message explaining that the QR pass will follow at the same email address |
+| Approval | Organizer approves | Personal QR pass, check-in instructions and confirmed calendar entry |
 | Registration declined | Organizer declines | Decision and event details for reference |
-| Reminder | Organizer selects **Send reminder** or **Send reminders** | The same personal QR pass, event schedule, directions and confirmed calendar entry |
+| Reminder | Organizer selects **Send reminder** or **Send reminders** | The same personal QR pass, event schedule and confirmed calendar entry |
 
 **Send reminders** covers all approved guests who have yet to check in and have no previous reminder. It shows the recipient count before sending. Keep the desk open while it runs. You can stop after the current email and resume with the remaining recipients. Individual delivery failures can be retried from the guest row. The server checks eligibility before sending and closes reminders when the event begins.
 
@@ -36,7 +36,7 @@ Calendar-enabled messages include a Google Calendar link and a downloadable `.ic
 
 ## Set the event details
 
-The registration page, emails and calendar use [event.json](public/event.json). The reception starts at 19:00 Yerevan time and the formal program starts at 20:00. The venue is O₂ Gardens Conference Hall, 2/8 Silikyan 13th Street, Yerevan. The public page displays the individual `agenda` rows and venue name/address fields. The emails and calendar use the full `description` and `venue` strings. When details change, edit the English and Armenian fields together. For a time change, update `startsAt`, both date labels and `calendarUpdatedAt`. Keep the same `calendarUid` for this event. Each queued message saves its event details for consistent retries. [Official venue information](https://o2gardensrestaurant.am/en/terms/)
+The registration page, emails and calendar use [event.json](public/event.json). The reception starts at 19:00 Yerevan time and the formal program starts at 20:00. The public event details omit the venue while it is being confirmed. Edit the English and Armenian descriptions and agenda together when the program changes. For a time change, update `startsAt`, both date labels and `calendarUpdatedAt`. Keep the same `calendarUid` for this event.
 
 This application serves one event per database. Use a separate database for a future event so that registrations, approvals and passes remain scoped to their event.
 
