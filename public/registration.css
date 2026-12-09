@@ -59,11 +59,16 @@ html:lang(hy) h1 { max-width: min(93%, 23ch); font-size: clamp(32px, 2.75vw, 44p
 .fact-detail:empty { display: none; }
 .event-layout {
   display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
-  grid-template-areas: "invitation registration" "programme registration"; grid-template-rows: auto 1fr;
+  grid-template-areas: "invitation registration" "programme registration" "sponsors sponsors"; grid-template-rows: auto 1fr auto;
   align-items: start; column-gap: clamp(20px,3vw,44px); padding-block: clamp(14px,3.4vh,44px);
 }
 #programme-home { grid-area: programme; min-width: 0; }
 .programme { padding: clamp(16px,2vh,24px) clamp(20px,2.2vw,36px); border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 12px 12px; background: #fff; }
+.sponsors { grid-area: sponsors; min-width: 0; display: grid; grid-template-columns: 1fr minmax(0, 2.5fr); align-items: center; gap: 16px; margin-top: 12px; padding: 8px clamp(20px,2.2vw,36px); border: 1px solid var(--rule); border-radius: 10px; background: #fff; }
+.sponsors h2 { color: var(--cover); font: 600 15px/1.4 var(--sans); }
+.sponsor-logos { list-style: none; display: grid; grid-template-columns: 1.3fr 1fr 1.6fr 1fr; align-items: center; gap: 12px; margin: 0; padding: 0; }
+.sponsor-logos li { min-width: 0; }
+.sponsor-logos img { display: block; width: 100%; height: clamp(38px,5.5vh,54px); object-fit: contain; }
 .dialog-bar { display: flex; justify-content: end; }
 #program-dialog { width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); box-sizing: border-box; margin: auto; padding: 17px 20px; border: 1px solid var(--rule); border-radius: 12px; background: white; color: var(--ink); }
 #program-dialog::backdrop { background: rgb(12 39 52 / 58%); }
@@ -242,8 +247,13 @@ html:lang(hy) .form-heading h2,html:lang(hy) .success h2 { font-size: clamp(24px
   .registration-panel { padding: 18px; }
   .agenda li { grid-template-columns: 62px minmax(0,1fr); }
 }
+@media (min-width: 761px) and (max-height: 780px) {
+  .event-layout { padding-block: 12px; }
+}
 @media (min-width: 761px) and (max-height: 680px) {
   .event-layout { padding-block: 6px; }
+  .sponsors { margin-top: 6px; padding-block: 4px; }
+  .sponsor-logos img { height: 34px; }
   .invitation-inner { padding-block: 16px; gap: 10px; }
   .programme { padding-block: 9px; }
   .agenda li { padding-block: 5px; }
@@ -262,8 +272,12 @@ html:lang(hy) .form-heading h2,html:lang(hy) .success h2 { font-size: clamp(24px
   .brand-logo { width: 78px; height: 36px; }
   .language button { padding-inline: 5px; }
   .program-toggle { display: inline-block; }
-  .event-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto; grid-template-areas: "invitation" "registration"; gap: 12px; padding-block: 12px; }
+  .event-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto auto; grid-template-areas: "invitation" "registration" "sponsors"; gap: 12px; padding-block: 12px; }
   #programme-home { display: none; }
+  .sponsors { display: block; margin-top: 0; padding: 7px 16px; }
+  .sponsors h2 { font-size: 13px; }
+  .sponsor-logos { margin-top: 5px; gap: 8px; }
+  .sponsor-logos img { height: 35px; }
   .invitation { border-radius: 10px; }
   .invitation-inner { padding: 15px 17px; gap: 9px; }
   .invitation-ornament { inset: -8px 25px auto auto; height: 40px; gap: 5px; }
@@ -306,6 +320,12 @@ html:lang(hy) .form-heading h2,html:lang(hy) .success h2 { font-size: clamp(24px
   .primary { min-height: 41px; padding-block: 9px; }
   .approval-note { font-size: 12px; line-height: 1.4; margin-bottom: 5px; }
 }
+@media (max-width: 760px) and (max-height: 600px) {
+  .sponsors { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 2fr); gap: 6px; padding: 3px 8px; }
+  .sponsors h2 { font-size: 11px; line-height: 1.2; }
+  .sponsor-logos { margin: 0; gap: 5px; }
+  .sponsor-logos img { height: 27px; }
+}
 @media (max-width: 380px) {
   .choices { gap: 7px; }
   .choice-face { grid-template-columns: minmax(0,1fr) 26px; }
@@ -323,7 +343,7 @@ html:lang(hy) .form-heading h2,html:lang(hy) .success h2 { font-size: clamp(24px
   h1,html:lang(hy) h1 { max-width: 100%; font-size: 19px; }
   .registration-panel { padding: 8px 10px; }
   .attendance legend { font-size: 13px; margin-bottom: 3px; }
-  .event-layout { gap: 5px; padding-block: 4px; }
+  .event-layout { gap: 3px; padding-block: 2px; }
 }
 @media (max-width: 320px) and (max-height: 550px) {
   .event-layout { gap: 3px; padding-block: 2px; }
