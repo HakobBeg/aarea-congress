@@ -213,7 +213,7 @@ public final class CheckInActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 26) key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         EditText ip = formField(form, "Printer IPv4 address", station.printer(), "192.168.1.50", InputType.TYPE_CLASS_PHONE);
         EditText port = formField(form, "Printer TCP port", String.valueOf(station.port()), "9100", InputType.TYPE_CLASS_NUMBER);
-        add(form, label("ZPL printer · 3 × 2 inch stock · 203 dpi", 14, MUTED, false), 6);
+        add(form, label("ZPL printer · " + BadgePrinter.WIDTH_MM + " × " + BadgePrinter.HEIGHT_MM + " mm labels · 203 dpi", 14, MUTED, false), 6);
         TextView error = label("", 15, WARNING, false);
         error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         add(form, error, 6);

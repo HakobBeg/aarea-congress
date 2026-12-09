@@ -62,7 +62,7 @@ This application serves one event per database. Use a separate database for a fu
 
 ## Configure a PDA
 
-The station settings accept the event HTTPS origin, `SCANNER_TOKEN`, printer IPv4 address and port. The initial profile supports Android 7+, a QR reader sending keystrokes followed by Enter, and a 203 dpi ZPL printer over raw TCP (default port 9100) with 3 × 2 inch labels. The PDA needs connectivity to the event service to verify passes and local network access to its printer. See the [Android installation and operator guide](android/README.md) for the APK build, scanner profile and print recovery.
+The station settings accept the event HTTPS origin, `SCANNER_TOKEN`, printer IPv4 address and port. The profile supports Android 7+, a QR reader sending keystrokes followed by Enter, and a 203 dpi ZPL printer over raw TCP (default port 9100) with labels 75 mm wide and 47 mm long. The PDA needs connectivity to the event service to verify passes and local network access to its printer. See the [Android installation and operator guide](android/README.md) for the APK build, scanner profile and print recovery.
 
 ## Verification
 

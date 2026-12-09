@@ -22,10 +22,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 final class BadgePrinter {
-    // 3 × 2 inch direct-thermal stock at 203 dpi, aligned to full bytes for ^GF.
-    private static final int WIDTH = 608;
-    private static final int HEIGHT = 406;
-    private static final int MARGIN = 26;
+    static final int WIDTH_MM = 75;
+    static final int HEIGHT_MM = 47;
+    // A 203 dpi printhead uses 8 dots/mm. The 600-dot row packs into 75 complete bytes.
+    private static final int DOTS_PER_MM = 8;
+    private static final int WIDTH = WIDTH_MM * DOTS_PER_MM;
+    private static final int HEIGHT = HEIGHT_MM * DOTS_PER_MM;
+    private static final int MARGIN = 3 * DOTS_PER_MM;
     private static final char[] HEX = "0123456789ABCDEF".toCharArray();
     private static final Pattern ARMENIAN = Pattern.compile("[\u0530-\u058f\ufb13-\ufb17]");
 
@@ -60,12 +63,12 @@ final class BadgePrinter {
         try {
             Canvas canvas = new Canvas(image);
             canvas.drawColor(Color.WHITE);
-            drawText(canvas, assets, badge.name, 24, 152, 56, Typeface.BOLD);
+            drawText(canvas, assets, badge.name, 24, 140, 56, Typeface.BOLD);
             Paint divider = new Paint();
             divider.setColor(Color.BLACK);
-            canvas.drawRect(MARGIN, 194, 110, 198, divider);
-            drawText(canvas, assets, badge.company, 212, 82, 38, Typeface.BOLD);
-            drawText(canvas, assets, badge.title, 302, 82, 34, Typeface.NORMAL);
+            canvas.drawRect(MARGIN, 180, MARGIN + 88, 184, divider);
+            drawText(canvas, assets, badge.company, 196, 76, 38, Typeface.BOLD);
+            drawText(canvas, assets, badge.title, 280, 72, 34, Typeface.NORMAL);
             int stride = WIDTH / 8;
             int count = stride * HEIGHT;
             StringBuilder zpl = new StringBuilder(count * 2 + 100);
