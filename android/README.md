@@ -4,7 +4,7 @@ The door app verifies an emailed RSVP pass, checks in the approved attendee and 
 
 ## Install and configure
 
-Version 1.4 updates the distributed 1.1–1.3 test APKs in place. Open **Station settings** and check that **Event address** shows `https://aarea.am/congress`. If a station previously saved only `https://aarea.am`, scan the congress token and tap **Save** to confirm the corrected address. Previously configured stations keep their printer settings. For the original 1.0 test APK, which used a different signing key, record the event URL, printer IP and port and have the scanner token available before removing it and installing the current version.
+Version 1.5 updates the distributed 1.1–1.4 test APKs in place. Open **Station settings** and check that **Event address** shows `https://aarea.am/congress`. If a station previously saved only `https://aarea.am`, scan the congress token and tap **Save** to confirm the corrected address. Previously configured stations keep their printer settings. For the original 1.0 test APK, which used a different signing key, record the event URL, printer IP and port and have the scanner token available before removing it and installing the current version.
 
 1. Build the debug APK from this folder using `./gradlew assembleDebug` with an Android SDK containing API 35 and Build Tools 35.0.0, plus JDK 17. Android Studio can also build the Gradle project. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. For a managed rollout, sign the release build with your organization’s Android signing key.
 2. Install the APK on an Android 7.0 or newer PDA. Configure the hardware scanner to output QR contents as **keystrokes**, with an **Enter key event** appended. For Zebra DataWedge, associate the profile with the package `am.aarea.checkin`, enable Barcode Input and Keystroke Output, then enable **Send ENTER key** under Basic Data Formatting. [Zebra scanner guide](https://techdocs.zebra.com/datawedge/latest/guide/output/keystroke/)
@@ -33,10 +33,10 @@ Open the setup sheet address printed in the terminal on that Mac. It shows the A
 
 ## At the door
 
-Focus the **Attendee pass** field and squeeze the PDA trigger. An operator can also paste the QR contents and tap **Verify and check in**.
+Focus the **Attendee pass** field and squeeze the PDA trigger. An operator can also paste the QR contents and tap **Verify and check in**. Green confirms a recorded arrival. The screen shows the server’s original check-in time in Yerevan, including on repeat scans. Red means the scan was declined or the scanner could not confirm the check-in.
 
 - **Checked in · Badge sent** means the server checked the person in and the PDA sent the label to the printer. Raw TCP provides no paper-out or physical print confirmation.
-- **Already checked in** shows the attendee’s badge information without automatically printing a second copy. Use **Print badge again** when a replacement is needed.
+- **Already checked in · No new badge** identifies a repeat scan. Use **Print badge again** when a replacement is needed.
 - **Checked in · Check printer** keeps the check-in recorded. Check the output tray, stock, printer address and Wi-Fi. Correct the printer in Settings and tap **Print badge again** if the label is missing.
 - **Check-in unconfirmed** means the server response was unavailable. Scan the same pass again. Its pending request ID survives an app restart. A different PDA sees an existing check-in as a duplicate.
 - **Pass declined** shows an invalid pass or station credential error. The message identifies which one to check.

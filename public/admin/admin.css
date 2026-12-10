@@ -7,6 +7,8 @@
   --tint:#eaf2f4;
   --rule:#c6dde4;
   --sub:#526b75;
+  --checked:#17623d;
+  --unchecked:#9b292c;
   color:var(--ink);
   background:var(--paper);
   font-family:var(--brand-sans,"Noto Sans","Noto Sans Armenian",Arial,sans-serif);
@@ -51,6 +53,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible {o
 .metrics div:first-child {border:0;padding-left:0}
 .metrics span,.meta {font-size:13px;color:var(--sub)}
 .metrics strong {display:block;font-size:36px;color:var(--blue);font-weight:700;line-height:1.2;letter-spacing:-.04em;margin-top:4px}
+#count-checked {color:var(--checked)}
 .list-controls {gap:14px;margin-bottom:20px}
 .search {position:relative;max-width:380px;flex:1}
 .search input {width:100%;padding-left:42px}
@@ -63,8 +66,12 @@ input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible {o
 .guest-info .meta {margin-top:1px}
 .guest-top {gap:8px}
 .status {font-size:13px;font-weight:700;display:inline-block;color:var(--navy)}
-.status.approved,.status.checked {color:var(--blue)}
+.status.approved {color:var(--blue)}
 .status.declined {color:var(--sub)}
+.guest-statuses {display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-bottom:4px}
+.attendance {display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;line-height:1.5;font-weight:650;white-space:nowrap}
+.attendance.checked {background:#e3f3e9;color:var(--checked)}
+.attendance.unchecked {background:#fcebec;color:var(--unchecked)}
 .actions {gap:7px;flex-wrap:wrap;justify-content:flex-end}
 .actions button,.actions a {font-size:13px}
 .empty {text-align:center;border-block:1px solid var(--rule);padding:52px 14px;color:var(--sub)}

@@ -9,6 +9,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowInsets;
@@ -23,14 +26,25 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import java.security.GeneralSecurityException;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class CheckInActivity extends Activity {
     private static final int INK = Color.rgb(24, 49, 58);
     private static final int TEAL = Color.rgb(0, 81, 110);
     private static final int MUTED = Color.rgb(76, 97, 101);
+    private static final int CHECKED_IN = Color.rgb(22, 101, 52);
+    private static final int ERROR = Color.rgb(180, 35, 24);
     private static final int WARNING = Color.rgb(141, 64, 12);
+    private static final Pattern ARRIVAL_TIMESTAMP = Pattern.compile(
+        "(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2})(?:\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})");
     // Serialize station work even if Android recreates an activity during a network operation.
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Station station;
@@ -40,7 +54,7 @@ public final class CheckInActivity extends Activity {
     private Button settings;
     private TextView result;
     private TextView detail;
-    private CheckInApi.Badge lastBadge;
+    private CheckInApi.Result lastCheckIn;
     private boolean busy;
 
     @Override public void onCreate(Bundle saved) {
@@ -132,7 +146,7 @@ public final class CheckInActivity extends Activity {
         if (token.isEmpty()) return;
         scan.setText("");
         if (!token.startsWith("aarea1.")) {
-            setStatus("Unrecognized pass", "Scan the QR code in the attendee’s approval email.", WARNING, null);
+            setStatus("Unrecognized pass", "Scan the QR code in the attendee’s approval email.", ERROR, null);
             return;
         }
         lock(true);
@@ -143,53 +157,76 @@ public final class CheckInActivity extends Activity {
                 String key = station.accessKey();
                 CheckInApi.Result checked = CheckInApi.check(station.origin(), key, token, station.requestFor(token));
                 station.finishRequest();
-                if (checked.duplicate) {
-                    finishWork("Already checked in", badgeText(checked.badge) + "\n\nUse Print badge again if a replacement is needed.", WARNING, checked.badge);
-                } else {
-                    printBadge(checked.badge, printer);
-                }
+                showCheckInResult(checked, printer);
             } catch (CheckInApi.Denied e) {
-                finishWork("Pass declined", e.getMessage(), WARNING, null);
+                finishWork("Pass declined", e.getMessage(), null);
             } catch (GeneralSecurityException e) {
-                finishWork("Scanner token unavailable", "Scan or enter the token again in Station settings.", WARNING, null);
+                finishWork("Scanner token unavailable", "Scan or enter the token again in Station settings.", null);
             } catch (Exception e) {
-                finishWork("Check-in unconfirmed", "Check the network and event address, then scan the same pass again.", WARNING, null);
+                finishWork("Check-in unconfirmed", "Check the network and event address, then scan the same pass again.", null);
             }
         });
     }
 
-    private void printBadge(CheckInApi.Badge badge, Station.PrinterSettings printer) {
-        try {
-            BadgePrinter.send(getAssets(), printer.address(), printer.port(), badge, printer.size());
-            finishWork("Checked in · Badge sent", badgeText(badge), TEAL, badge);
-        } catch (Exception e) {
-            finishWork("Checked in · Check printer", badgeText(badge) + "\n\nCheck the label tray, printer address and Wi-Fi. If the badge is missing, tap Print badge again.", WARNING, badge);
+    void showCheckInResult(CheckInApi.Result checked, Station.PrinterSettings printer) {
+        if (checked.duplicate) {
+            finishWork(withNotice("Already checked in", "No new badge"), checkInDetails(checked) + "\n\nUse Print badge again if a replacement is needed.", checked);
+        } else {
+            printBadge(checked, printer);
         }
     }
 
-    private String badgeText(CheckInApi.Badge badge) {
-        return badge.name + "\n" + badge.company + "\n" + badge.title;
+    private CharSequence withNotice(String status, String notice) {
+        return new SpannableStringBuilder(status + " · ")
+            .append(notice, new ForegroundColorSpan(WARNING), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    private void printBadge(CheckInApi.Result checked, Station.PrinterSettings printer) {
+        try {
+            BadgePrinter.send(getAssets(), printer.address(), printer.port(), checked.badge, printer.size());
+            finishWork("Checked in · Badge sent", checkInDetails(checked), checked);
+        } catch (Exception e) {
+            finishWork(withNotice("Checked in", "Check printer"), checkInDetails(checked) + "\n\nCheck the label tray, printer address and Wi-Fi. If the badge is missing, tap Print badge again.", checked);
+        }
+    }
+
+    static String checkInDetails(CheckInApi.Result checked) {
+        CheckInApi.Badge badge = checked.badge;
+        String person = badge.name + "\n" + badge.company + "\n" + badge.title;
+        if (checked.checkedInAt == null) return person;
+        Matcher timestamp = ARRIVAL_TIMESTAMP.matcher(checked.checkedInAt);
+        if (!timestamp.matches()) return person;
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US);
+        iso.setLenient(false);
+        try {
+            Date arrival = iso.parse(timestamp.group(1) + timestamp.group(2));
+            SimpleDateFormat local = new SimpleDateFormat("d MMM yyyy, HH:mm:ss", Locale.US);
+            local.setTimeZone(TimeZone.getTimeZone("Asia/Yerevan"));
+            return person + "\n\nFirst check-in · " + local.format(arrival) + " (Yerevan)";
+        } catch (ParseException invalidTime) {
+            return person;
+        }
     }
 
     private void confirmReprint() {
-        CheckInApi.Badge badge = lastBadge;
-        if (busy || badge == null) return;
+        CheckInApi.Result checked = lastCheckIn;
+        if (busy || checked == null) return;
         new AlertDialog.Builder(this)
             .setTitle("Print another badge?")
-            .setMessage(badgeText(badge))
+            .setMessage(checkInDetails(checked))
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Print badge", (dialog, which) -> {
                 lock(true);
-                setStatus("Sending badge…", badgeText(badge), INK, null);
+                setStatus("Sending badge…", checkInDetails(checked), INK, null);
                 Station.PrinterSettings printer = station.printerSettings();
-                worker.execute(() -> printBadge(badge, printer));
+                worker.execute(() -> printBadge(checked, printer));
             }).show();
     }
 
-    private void finishWork(String title, String message, int color, CheckInApi.Badge badge) {
+    private void finishWork(CharSequence title, String message, CheckInApi.Result checked) {
         runOnUiThread(() -> {
             if (isDestroyed() || isFinishing()) return;
-            setStatus(title, message, color, badge);
+            setStatus(title, message, checked == null ? ERROR : CHECKED_IN, checked);
             lock(false);
         });
     }
@@ -203,12 +240,12 @@ public final class CheckInActivity extends Activity {
         if (!locked) scan.requestFocus();
     }
 
-    private void setStatus(String title, String message, int color, CheckInApi.Badge badge) {
+    private void setStatus(CharSequence title, String message, int color, CheckInApi.Result checked) {
         result.setText(title);
         result.setTextColor(color);
         detail.setText(message);
-        lastBadge = badge;
-        reprint.setVisibility(badge == null ? View.GONE : View.VISIBLE);
+        lastCheckIn = checked;
+        reprint.setVisibility(checked == null ? View.GONE : View.VISIBLE);
     }
 
     private void editSettings() {
@@ -255,7 +292,7 @@ public final class CheckInActivity extends Activity {
                 station.save(address.getText().toString(), key.getText().toString(), ip.getText().toString(),
                     port.getText().toString(), (LabelSize) sizes.getSelectedItem());
                 dialog.dismiss();
-                if (lastBadge == null || !previousOrigin.equals(station.origin())) ready();
+                if (lastCheckIn == null || !previousOrigin.equals(station.origin())) ready();
             } catch (IllegalArgumentException e) {
                 error.setText(e.getMessage());
             } catch (Exception e) {

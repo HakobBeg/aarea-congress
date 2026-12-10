@@ -26,10 +26,12 @@ final class CheckInApi {
     static final class Result {
         final Badge badge;
         final boolean duplicate;
+        final String checkedInAt;
 
-        Result(Badge badge, boolean duplicate) {
+        Result(Badge badge, boolean duplicate, String checkedInAt) {
             this.badge = badge;
             this.duplicate = duplicate;
+            this.checkedInAt = checkedInAt;
         }
     }
 
@@ -76,7 +78,7 @@ final class CheckInApi {
             JSONObject person = result.getJSONObject("attendee");
             Badge badge = new Badge(person.getString("firstName") + " " + person.getString("lastName"),
                 person.getString("company"), person.getString("title"));
-            return new Result(badge, status.equals("already_checked_in"));
+            return new Result(badge, status.equals("already_checked_in"), result.optString("checkedInAt", ""));
         } finally {
             api.disconnect();
         }

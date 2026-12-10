@@ -17,7 +17,13 @@ Open [registration](http://127.0.0.1:4173/) or the [organizer desk](http://127.0
 1. Register as a member or a guest. Guests must name their inviter. Each new registration triggers a receipt. A repeated submission with the same email retains the first registration and its decision.
 2. In the organizer desk, review the attendee’s details and choose **Approve & send QR** or **Decline**. Both decisions trigger an email to the applicant.
 3. Open **Email templates** to inspect the four bilingual designs with a sample recipient. With the default local settings, each message is marked **local preview**. Use **View QR preview** on an approved row to test its personal pass. With a verified sender configured, **sent** means the mail provider accepted the message. **Email needs attention** filters the list to messages that staff can retry.
-4. At the event, a provisioned PDA scans the pass, records the arrival and sends the name, company and title to its configured printer. Refresh the guest list to see the arrival. Repeated scans show the existing check-in. The operator can explicitly reprint a missing or damaged badge.
+4. At the event, a provisioned PDA scans the pass, records the arrival and sends the name, company and title to its configured printer. Refresh the guest list to see **Checked in** in green with the first check-in date and time in Yerevan. **Not checked in** appears in red. Repeat scans and badge reprints preserve the original arrival time.
+
+## Attendance analytics
+
+In the organizer desk, choose **Download all attendance (CSV)** for a fresh export of the full guest list, including guests who have yet to arrive. Each row includes the attendee ID, name, company, title, membership type, registration decision and attendance status. Use `checked_in_at_yerevan` to group arrivals by local date or hour. The `checked_in_at_utc` column represents the same instant in UTC. Both include seconds and milliseconds.
+
+The server records the first successful check-in across all PDAs. Guests who have yet to check in have empty time columns. If a historical check-in contains an unreadable timestamp, its attendance status remains checked in and its time is left blank.
 
 ## Attendee emails and calendar entries
 

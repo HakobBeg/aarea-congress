@@ -89,6 +89,7 @@ for (const [engine, databaseUrl] of engines) {
     assert.equal(list.registrations.length, 1);
     const guest = list.registrations[0];
     assert.equal(guest.status, 'pending');
+    assert.equal(guest.checkedInAt, null);
     assert.equal(guest.firstName, form.firstName);
     assert.equal(guest.invitedBy, 'Արա');
     const id = guest.id;
@@ -144,14 +145,19 @@ for (const [engine, databaseUrl] of engines) {
     const pass = await call('admin/pass?id=' + id, undefined, staff);
     assert.deepEqual(Buffer.from(await pass.arrayBuffer()), bytes);
     assert.equal((await call('check-in', { token })).status, 401);
+    const scanStartedAt = Date.now();
     const scans = await Promise.all(Array.from({ length: 8 }, async () => {
       const requestId = randomUUID();
-      const response = await call('check-in', { token, requestId }, auth);
+      const response = await call('check-in', { token, requestId, checkedInAt: '2000-01-01T00:00:00.000Z' }, auth);
       assert.equal(response.status, 200);
       return { requestId, ...await response.json() };
     }));
     assert.equal(scans.filter(scan => scan.status === 'already_checked_in').length, 7);
     const winner = scans.find(scan => scan.status === 'checked_in');
+    const firstArrival = new Date(winner.checkedInAt);
+    assert.equal(firstArrival.toISOString(), winner.checkedInAt);
+    assert.ok(firstArrival.getTime() >= scanStartedAt && firstArrival.getTime() <= Date.now());
+    for (const scan of scans) assert.equal(scan.checkedInAt, winner.checkedInAt);
     assert.deepEqual(winner.attendee, { firstName: form.firstName, lastName: form.lastName, title: form.title, company: form.company });
     const replay = await (await call('check-in', { token, requestId: winner.requestId }, auth)).json();
     assert.equal(replay.status, 'checked_in');
