@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import javax.net.ssl.HttpsURLConnection;
@@ -36,8 +37,12 @@ final class CheckInApi {
         Denied(String message) { super(message); }
     }
 
-    static Result check(String origin, String key, String token, String requestId) throws Exception {
-        HttpsURLConnection api = (HttpsURLConnection) new URL(origin + "/api/check-in").openConnection();
+    static URL checkInUrl(String eventAddress) throws MalformedURLException {
+        return new URL(eventAddress + "/api/check-in");
+    }
+
+    static Result check(String eventAddress, String key, String token, String requestId) throws Exception {
+        HttpsURLConnection api = (HttpsURLConnection) checkInUrl(eventAddress).openConnection();
         try {
             api.setConnectTimeout(8000);
             api.setReadTimeout(10000);
@@ -53,7 +58,7 @@ final class CheckInApi {
             api.setFixedLengthStreamingMode(payload.length);
             try (OutputStream out = api.getOutputStream()) { out.write(payload); }
             int code = api.getResponseCode();
-            if (code == 401 || code == 403) throw new Denied("Scanner access denied. Check the event address and station key in Settings.");
+            if (code == 401 || code == 403) throw new Denied("Scanner access denied. Check the event address and scanner token in Station settings.");
             if (code == 400 || code == 404 || code == 410) throw new Denied("This is not a valid approved pass for this event.");
             if (code != 200) throw new IOException("Unexpected check-in response " + code);
             ByteArrayOutputStream data = new ByteArrayOutputStream();

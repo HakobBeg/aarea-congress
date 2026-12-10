@@ -29,6 +29,25 @@ public class StationTest {
         assertEquals(LabelSize.SMALL, station.labelSize());
     }
 
+    @Test public void scannedEventAddressWithPathPersistsAndRoutesCheckIn() throws Exception {
+        String event = "https://example.test/congress";
+        String printer = "192.168.1.50";
+        prefs.edit().putString("origin", event).putString("printer", printer)
+            .putString("key", "saved-encrypted-key").commit();
+        String pending = station.requestFor("test-pass");
+
+        station.save(event + "/", "", printer, "9100", LabelSize.SMALL);
+        Station reopened = new Station(context);
+        assertEquals(event, reopened.origin());
+        assertEquals(event + "/api/check-in", CheckInApi.checkInUrl(reopened.origin()).toExternalForm());
+        assertEquals(pending, reopened.requestFor("test-pass"));
+
+        assertThrows(IllegalArgumentException.class,
+            () -> reopened.save("https://example.test/next", "", printer, "9100", LabelSize.SMALL));
+        assertEquals(event, reopened.origin());
+        assertEquals(pending, reopened.requestFor("test-pass"));
+    }
+
     @Test public void legacyStationRetainsLargeUntilNewSizeIsSaved() throws Exception {
         String origin = "https://event.example.com";
         String address = "192.168.1.50";
@@ -40,6 +59,7 @@ public class StationTest {
 
         station.save(origin, "", "192.168.1.51", "9200", LabelSize.SMALL);
         Station reopened = new Station(context);
+        assertEquals(origin + "/api/check-in", CheckInApi.checkInUrl(reopened.origin()).toExternalForm());
         Station.PrinterSettings current = reopened.printerSettings();
         assertEquals(LabelSize.SMALL, current.size());
         assertEquals("192.168.1.51", current.address());

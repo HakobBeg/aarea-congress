@@ -117,7 +117,7 @@ public final class CheckInActivity extends Activity {
 
     private void ready() {
         setStatus(station.configured() ? "Ready to scan" : "Set up this station",
-            station.configured() ? "New check-ins print one badge automatically." : "Add the event address, scanner key and label printer in Station settings.",
+            station.configured() ? "New check-ins print one badge automatically." : "Add the event address, scanner token and label printer in Station settings.",
             INK, null);
     }
 
@@ -147,7 +147,7 @@ public final class CheckInActivity extends Activity {
             } catch (CheckInApi.Denied e) {
                 finishWork("Pass declined", e.getMessage(), WARNING, null);
             } catch (GeneralSecurityException e) {
-                finishWork("Station key unavailable", "Enter the scanner key again in Station settings.", WARNING, null);
+                finishWork("Scanner token unavailable", "Scan or enter the token again in Station settings.", WARNING, null);
             } catch (Exception e) {
                 finishWork("Check-in unconfirmed", "Check the network and event address, then scan the same pass again.", WARNING, null);
             }
@@ -211,11 +211,12 @@ public final class CheckInActivity extends Activity {
         LinearLayout form = column(18);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(form);
-        EditText address = formField(form, "Event website", station.origin(), "https://event.example.com", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        EditText key = formField(form, "Scanner key", "", station.configured() ? "Leave blank to keep saved key" : "Enter scanner key", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        key.setSaveEnabled(false);
+        EditText address = formField(form, "Event address", station.origin(), "Scan or enter the event URL", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        EditText key = formField(form, "Scanner token", "", station.configured() ? "Leave blank to keep saved token" : "Scan or enter the token", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         if (android.os.Build.VERSION.SDK_INT >= 26) key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         EditText ip = formField(form, "Printer IPv4 address", station.printer(), "192.168.1.50", InputType.TYPE_CLASS_PHONE);
+        prepareSetupField(address, key);
+        prepareSetupField(key, ip);
         EditText port = formField(form, "Printer TCP port", String.valueOf(station.port()), "9100", InputType.TYPE_CLASS_NUMBER);
         TextView sizeLabel = label("Label size", 14, INK, true);
         add(form, sizeLabel, 10);
@@ -234,6 +235,16 @@ public final class CheckInActivity extends Activity {
         add(form, error, 6);
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Station settings")
             .setView(scroll).setNegativeButton("Cancel", null).setPositiveButton("Save", null).create();
+        dialog.setOnKeyListener((ignored, code, event) -> {
+            if (code != KeyEvent.KEYCODE_ENTER && code != KeyEvent.KEYCODE_NUMPAD_ENTER) return false;
+            View focused = dialog.getCurrentFocus();
+            if (focused != address && focused != key) return false;
+            // Consume both halves of the scanner suffix in the settings window.
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                (focused == address ? key : ip).requestFocus();
+            }
+            return true;
+        });
         dialog.setOnShowListener(shown -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
                 String previousOrigin = station.origin();
@@ -249,6 +260,15 @@ public final class CheckInActivity extends Activity {
         }));
         dialog.setOnDismissListener(d -> scan.requestFocus());
         dialog.show();
+        address.requestFocus();
+        address.selectAll();
+    }
+
+    private void prepareSetupField(EditText input, EditText next) {
+        input.setSelectAllOnFocus(true);
+        input.setOnClickListener(view -> input.selectAll());
+        input.setImeOptions(EditorInfo.IME_ACTION_NEXT);
+        input.setNextFocusForwardId(next.getId());
     }
 
     private EditText formField(LinearLayout form, String title, String value, String hint, int type) {

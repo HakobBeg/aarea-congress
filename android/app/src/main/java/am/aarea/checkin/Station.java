@@ -54,11 +54,12 @@ final class Station {
             throw new IllegalArgumentException("Enter a valid HTTPS event address.");
         }
         if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
-                || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
-                || !("/".equals(uri.getPath()) || "".equals(uri.getPath()))) {
-            throw new IllegalArgumentException("Use the event’s HTTPS origin, for example https://event.example.com.");
+                || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null) {
+            throw new IllegalArgumentException("Enter an HTTPS event address such as https://example.com/congress.");
         }
-        String newOrigin = "https://" + uri.getRawAuthority();
+        String path = uri.getRawPath();
+        if (path.endsWith("/")) path = path.substring(0, path.length() - 1);
+        String eventAddress = "https://" + uri.getRawAuthority() + path;
         String[] octets = printerIp.trim().split("\\.", -1);
         if (octets.length != 4) throw new IllegalArgumentException("Enter the printer’s IPv4 address.");
         for (String value : octets) {
@@ -73,11 +74,11 @@ final class Station {
             newPort = -1;
         }
         if (newPort < 1 || newPort > 65535) throw new IllegalArgumentException("Enter a port from 1 to 65535.");
-        boolean changedOrigin = !newOrigin.equals(origin());
-        if (newKey.trim().isEmpty() && (!configured() || changedOrigin)) {
-            throw new IllegalArgumentException("Enter the scanner key for this event address.");
+        boolean changedEvent = !eventAddress.equals(origin());
+        if (newKey.trim().isEmpty() && (!configured() || changedEvent)) {
+            throw new IllegalArgumentException("Enter the scanner token for this event address.");
         }
-        SharedPreferences.Editor changes = prefs.edit().putString("origin", newOrigin)
+        SharedPreferences.Editor changes = prefs.edit().putString("origin", eventAddress)
             .putString("printer", printerIp.trim()).putInt("port", newPort)
             .putString("labelSize", size.name());
         if (!newKey.trim().isEmpty()) {
@@ -87,7 +88,7 @@ final class Station {
             byte[] encrypted = cipher.doFinal(newKey.trim().getBytes(StandardCharsets.UTF_8));
             changes.putString("key", iv + "." + Base64.encodeToString(encrypted, Base64.NO_WRAP));
         }
-        if (changedOrigin) changes.remove("passHash").remove("requestId");
+        if (changedEvent) changes.remove("passHash").remove("requestId");
         if (!changes.commit()) throw new IOException("Could not save station settings.");
     }
 

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AAREA Check-in · Scanner setup</title>
+  <style>
+    * { box-sizing: border-box }
+    :root { color-scheme: light }
+    body { margin: 0; background: #f2f5f4; color: #173c44; font: 16px/1.45 system-ui, sans-serif }
+    main { max-width: 990px; margin: auto; padding: clamp(24px, 6vh, 72px) 20px 36px }
+    header { border-top: 4px solid #00536b; padding-top: 18px; margin-bottom: 24px }
+    .brand { margin: 0 0 8px; color: #00536b; font-size: 14px; font-weight: 700 }
+    h1 { margin: 0; font-size: clamp(30px, 4.4vw, 48px); letter-spacing: -.04em; line-height: 1.1 }
+    header p:last-child { margin: 10px 0 0 }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr)); gap: 14px }
+    article { background: white; border: 1px solid #d4e0df; border-radius: 14px; padding: 18px; max-width: 440px }
+    .label { margin: 0 0 3px; color: #486467; font-size: 12px; font-weight: 650; letter-spacing: .055em; text-transform: uppercase }
+    h2 { margin: 0; font-size: 22px; letter-spacing: -.03em }
+    img { display: block; width: min(100%, 244px); height: auto; aspect-ratio: 1; margin: 8px auto }
+    article p:last-child { margin: 0; overflow-wrap: anywhere; color: #38545a; font-size: 14px }
+    a { color: #00546c; font-weight: 650; text-underline-offset: 3px }
+    footer { margin-top: 20px; color: #344f53; font-size: 15px }
+    footer p { margin: 0 }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">AAREA Check-in · Android {{VERSION}}</p>
+      <h1>Scanner setup</h1>
+      <!-- MAC --><p>Install the app, open <strong>Station settings</strong>, then use the scanner trigger to fill the two fields in order.</p><!-- END MAC -->
+      <!-- PDA --><p>Install the app on this PDA, then use the setup codes displayed on the Mac.</p><!-- END PDA -->
+    </header>
+    <div class="cards">
+      <article>
+        <p class="label">Install or update</p>
+        <h2>Android app</h2>
+        <img width="320" height="320" src="{{INSTALL_QR}}" alt="QR code to download the AAREA Check-in Android app">
+        <p>Scan with the device camera on the same Wi-Fi as the Mac, or <a href="/AAREA-Check-in.apk">download the APK</a>.</p>
+      </article>
+      <!-- MAC -->
+      <article>
+        <p class="label">Settings · Scan first</p>
+        <h2>Event address</h2>
+        <img width="320" height="320" src="{{EVENT_QR}}" alt="Event address QR code">
+        <p>Tap <strong>Event address</strong> and scan to enter {{EVENT_URL}}.</p>
+      </article>
+      <article>
+        <p class="label">Settings · Scan second</p>
+        <h2>Scanner token</h2>
+        <img width="320" height="320" src="{{TOKEN_QR}}" alt="Scanner token QR code">
+        <p>Tap <strong>Scanner token</strong> and scan. The app masks the token as it is entered.</p>
+      </article>
+      <!-- END MAC -->
+    </div>
+    <footer><p>Check the <strong>printer IP</strong> and <strong>label size</strong> for this station, then tap <strong>Save</strong>.</p></footer>
+  </main>
+</body>
+</html>
