@@ -1,12 +1,19 @@
 {
   "title": "AAREA Conference & Realtors’ Mega Party",
   "titleHy": "AAREA համաժողով և ռիելտորական մեգա-փարթի",
-  "startsAt": "2026-12-17T19:00:00+04:00",
+  "startsAt": "2026-12-22T19:00:00+04:00",
   "timeZone": "Asia/Yerevan",
   "calendarUid": "b98778a8-fc78-43ab-9faf-54d7153b5b46",
-  "calendarUpdatedAt": "2026-12-09T12:00:00Z",
-  "dateLabel": "Thursday, 17 December 2026 · 19:00 (Yerevan)",
-  "dateLabelHy": "Հինգշաբթի, 17 դեկտեմբերի 2026 · 19:00 (Երևանի ժամանակով)",
+  "calendarUpdatedAt": "2026-12-10T13:00:00Z",
+  "calendarRevision": 1,
+  "dateLabel": "Tuesday, 22 December 2026 · 19:00 (Yerevan)",
+  "dateLabelHy": "Երեքշաբթի, 22 դեկտեմբերի 2026 · 19:00 (Երևանի ժամանակով)",
+  "location": {
+    "label": "Dvin, 40 Paronyan Street, Yerevan",
+    "labelHy": "Դվին, Պարոնյան փողոց 40, Երևան",
+    "googleMapsUrl": "https://www.google.com/maps/dir/?api=1&destination=Seven+Visions+Resort+and+Places+The+Dvin%2C+40+Paronyan+Street%2C+Yerevan%2C+Armenia",
+    "yandexMapsUrl": "https://yandex.com/maps/org/seven_visions_resort_and_places_the_dvin/188160876591/"
+  },
   "description": "The reception, networking and media Q&A begin at 19:00. The official program at 20:00 features Garegin Khumaryan, CEO. Networking and a DJ party follow.",
   "descriptionHy": "Ժամը 19:00-ին կսկսվեն հյուրերի ընդունելությունը, ծանոթությունն ու լրատվամիջոցների հետ հարցուպատասխանը։ Ժամը 20:00-ին կմեկնարկի պաշտոնական ծրագիրը՝ գլխավոր գործադիր տնօրեն Գարեգին Խումարյանի մասնակցությամբ։ Այնուհետև նախատեսված են ազատ շփում և DJ երեկույթ։",
   "agenda": [

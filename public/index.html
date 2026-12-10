@@ -23,6 +23,7 @@
     <symbol id="ticket" viewBox="0 0 24 24"><path d="M3 7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m4.5 12 5 5L20 6.5"/></symbol>
     <symbol id="calendar" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4m9-4v4m-13 3h17"/></symbol>
+    <symbol id="map-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.5"/></symbol>
   </svg>
   <a class="skip" href="#registration" data-text="skip">Skip to registration</a>
   <header class="site-header">
@@ -51,9 +52,15 @@
       </div>
       <div class="invitation-inner">
         <h1 id="event-title">AAREA Conference &amp; Realtors’ Mega Party</h1>
-        <div id="event-date" class="event-fact" hidden>
-          <svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>
-          <div><strong data-event-value></strong><strong id="compact-date"></strong><span class="fact-detail" id="event-time"></span></div>
+        <div class="event-facts">
+          <div id="event-date" class="event-fact" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>
+            <div><strong data-event-value></strong><strong id="compact-date"></strong><span class="fact-detail" id="event-time"></span></div>
+          </div>
+          <div id="event-venue" class="event-fact" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#map-pin"/></svg>
+            <div><strong id="venue-label"></strong><div class="venue-maps"><a id="google-map" hidden>Google Maps</a><a id="yandex-map" hidden>Yandex Maps</a></div></div>
+          </div>
         </div>
       </div>
     </section>

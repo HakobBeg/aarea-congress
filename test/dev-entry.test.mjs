@@ -54,7 +54,7 @@ test('launching the dev entry from another directory still approves using the pr
   assert.equal(approvedPreview.status, 200);
   const {html} = await approvedPreview.json();
   assert.match(html, /Google Calendar/);
-  for (const icon of ['google-calendar.png', 'apple-calendar.png', 'outlook.png']) {
+  for (const icon of ['google-calendar.png', 'apple-calendar.png', 'outlook.png', 'google-maps.png', 'yandex-maps.png']) {
     const path = '/brand/email-icons/' + icon;
     assert.ok(html.includes(`src="${path}"`));
     const image = await fetch(base + path);
@@ -65,7 +65,7 @@ test('launching the dev entry from another directory still approves using the pr
   assert.equal(calendar.status, 200);
   const calendarText = await calendar.text();
   assert.match(calendarText, /STATUS:TENTATIVE/);
-  assert.doesNotMatch(calendarText, /\r\nLOCATION:/);
+  assert.match(calendarText, /\r\nLOCATION:Դվին/);
   const request = await call('register', { firstName: 'Անի', lastName: 'Սահակյան', email: 'entry@example.test', company: 'AAREA', title: 'Director', kind: 'member' });
   assert.equal(request.status, 202);
   const auth = await call('admin/session', { password: 'dev-entry-test' });

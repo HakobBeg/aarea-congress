@@ -140,7 +140,7 @@ function updateDate() {
   row.querySelector("[data-event-value]").textContent = dateLabel;
   document.querySelector("#event-time").textContent = timeLabel;
   document.querySelector("#compact-date").textContent = compactLabel;
-  document.querySelector("#program-date").textContent = [dateLabel, timeLabel].filter(Boolean).join(" · ");
+  document.querySelector("#program-date").textContent = [dateLabel, timeLabel, localized("label", eventDetails.location || {})].filter(Boolean).join(" · ");
   row.hidden = !dateLabel;
 }
 
@@ -184,6 +184,16 @@ function updateEvent() {
   }));
   document.title = title + " · " + copy[language].heading;
   updateDate();
+  const place = eventDetails.location || {};
+  const venueLabel = localized("label", place);
+  document.querySelector("#event-venue").hidden = !venueLabel;
+  document.querySelector("#venue-label").textContent = venueLabel;
+  for (const [id, url] of [["google-map", place.googleMapsUrl], ["yandex-map", place.yandexMapsUrl]]) {
+    const link = document.getElementById(id);
+    link.hidden = !url?.startsWith("https://");
+    if (link.hidden) link.removeAttribute("href");
+    else link.href = url;
+  }
   updateAgenda();
 }
 

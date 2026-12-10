@@ -116,7 +116,7 @@ for (const [engine, databaseUrl] of engines) {
     assert.equal(sent('approved').length, 2);
     assert.deepEqual(sent('approved')[0], sent('approved')[1]);
     const invitation = sent('approved')[1].payload;
-    assert.match(invitation.html, /17 December/);
+    assert.match(invitation.html, /22 December/);
     assert.ok(invitation.text.includes(event.dateLabel));
     assert.match(calendar(invitation), /STATUS:CONFIRMED/);
     assert.ok(invitation.html.includes(event.dateLabelHy));
@@ -185,17 +185,22 @@ for (const [engine, databaseUrl] of engines) {
         assert.ok(!html.includes(value));
         assert.ok(!text.includes(value));
       }
-      assert.ok(!attachments.some(item => item.filename.endsWith('-maps.png')));
+      if (type !== 'registered') {
+        assert.ok(html.includes(event.location.labelHy) && text.includes(event.location.label));
+      }
+      assert.equal(attachments.some(item => item.filename.endsWith('-maps.png')), type === 'approved' || type === 'reminder');
     }
     for (const type of ['approved', 'reminder']) {
       const {html, text, attachments} = sent(type)[0].payload;
       const fileUrl = config.publicOrigin + '/api/calendar?lang=en';
       const imported = calendar(sent(type)[0].payload).replaceAll('\r\n ', '');
-      assert.doesNotMatch(imported, /\r\nLOCATION:/);
+      assert.ok(imported.includes('LOCATION:Dvin\\, 40 Paronyan Street\\, Yerevan'));
       for (const value of Object.values(previousLocation)) assert.ok(!imported.includes(value));
       const buttons = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
       const found = new Set();
       for (const [label, url, icon] of [
+        ['Google Maps', event.location.googleMapsUrl, 'google-maps.png'],
+        ['Yandex Maps', event.location.yandexMapsUrl, 'yandex-maps.png'],
         ['Google Calendar', googleCalendarUrl(event), 'google-calendar.png'],
         ['Apple Calendar', fileUrl, 'apple-calendar.png'],
         ['Outlook', fileUrl, 'outlook.png']
@@ -314,4 +319,33 @@ test('a legacy approval omits its withdrawn venue and retains the original pass,
   const png = PNG.sync.read(Buffer.from(body.attachments[0].content, 'base64'));
   assert.equal(jsQR(new Uint8ClampedArray(png.data), png.width, png.height).data, 'aarea1.old-pass');
   assert.equal(registration(await store.byId(approved)).emails.approved.status, 'sent');
+});
+
+test('retrying an outstanding approval after rescheduling updates the details and preserves the pass', async t => {
+  const store = await openStore({sqlitePath: ':memory:'});
+  t.after(() => store.close());
+  const config = {emailKey: 'test', emailFrom: 'organizer@example.test'};
+  const event = { ...JSON.parse(await readFile(new URL('../public/event.json', import.meta.url))), version: 3 };
+  const old = { ...event, calendarRevision: 0, startsAt: '2026-12-17T19:00:00+04:00',
+    dateLabel: '17 December 2026', dateLabelHy: 'Դեկտեմբերի 17', location: undefined };
+  const id = await store.register({firstName: 'Ani', lastName: 'Example', email: 'ani@example.test',
+    company: 'Example Realty', title: 'Agent', kind: 'member', invitedBy: null}, old);
+  await store.decide(id, true, old);
+  const attempts = [];
+  const sender = (row, settings) => sendInvitation(row, settings, async (_, req) => {
+    attempts.push({key: req.headers['Idempotency-Key'], body: JSON.parse(req.body)});
+    return attempts.length < 3 ? new Response(null, {status:503}) : Response.json({id:'sent'});
+  });
+  await deliver(store, id, 'approved', config, sender, old);
+  for (let i = 0; i < 3; i++) await deliver(store, id, 'approved', config, sender, event);
+  assert.equal(attempts.length, 3);
+  const [initial, updated, replay] = attempts;
+  assert.match(initial.body.text, /17 December/);
+  assert.notEqual(initial.key, updated.key);
+  assert.deepEqual(replay, updated);
+  assert.deepEqual(initial.body.to, updated.body.to);
+  assert.equal(initial.body.attachments.find(a => a.content_id === 'event-pass').content,
+    updated.body.attachments.find(a => a.content_id === 'event-pass').content);
+  assert.ok(updated.body.text.includes(event.dateLabel) && updated.body.text.includes(event.location.label));
+  assert.doesNotMatch(updated.body.text, /17 December/);
 });
