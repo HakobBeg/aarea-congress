@@ -27,6 +27,45 @@ public class StationTest {
 
     @Test public void newStationDefaultsToSmall() {
         assertEquals(LabelSize.SMALL, station.labelSize());
+        assertEquals("https://aarea.am/congress", station.addressForSettings());
+        assertFalse(station.configured());
+    }
+
+    @Test public void savedAssociationHomepageRequiresExplicitCongressSetup() throws Exception {
+        String printer = "192.168.1.50";
+        prefs.edit().putString("origin", "https://aarea.am").putString("printer", printer)
+            .putString("key", "old-credential").commit();
+        String pending = station.requestFor("old-pass");
+        assertEquals("https://aarea.am/congress", station.addressForSettings());
+        assertFalse(station.configured());
+        assertEquals(LabelSize.LARGE, station.labelSize());
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+            () -> station.save("aarea.am/congress", "", printer, "9100", LabelSize.LARGE));
+        assertTrue(error.getMessage().contains("scanner token"));
+        assertEquals("https://aarea.am", station.origin());
+        assertEquals("old-credential", prefs.getString("key", ""));
+        assertEquals(pending, station.requestFor("old-pass"));
+    }
+
+    @Test public void congressAddressCanBeTypedWithoutScheme() throws Exception {
+        String event = "https://aarea.am/congress";
+        String printer = "192.168.1.50";
+        prefs.edit().putString("origin", event).putString("printer", printer)
+            .putString("key", "saved-credential").commit();
+        for (String input : new String[] {"aarea.am/congress", "aarea.am/congress/", "aarea.am", event}) {
+            station.save(input, "", printer, "9100", LabelSize.SMALL);
+            assertTrue(station.configured());
+            assertEquals(event, station.origin());
+            assertEquals(event + "/api/check-in", CheckInApi.checkInUrl(station.origin()).toExternalForm());
+        }
+        for (String invalid : new String[] {"http://aarea.am/congress", "file://aarea.am/congress",
+                "/congress", "//aarea.am/congress", "aarea.am/congress?ticket=1"}) {
+            IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> station.save(invalid, "", printer, "9100", LabelSize.SMALL));
+            assertTrue(error.getMessage().contains(event));
+            assertEquals(event, station.origin());
+        }
     }
 
     @Test public void scannedEventAddressWithPathPersistsAndRoutesCheckIn() throws Exception {
@@ -39,6 +78,7 @@ public class StationTest {
         station.save(event + "/", "", printer, "9100", LabelSize.SMALL);
         Station reopened = new Station(context);
         assertEquals(event, reopened.origin());
+        assertEquals(event, reopened.addressForSettings());
         assertEquals(event + "/api/check-in", CheckInApi.checkInUrl(reopened.origin()).toExternalForm());
         assertEquals(pending, reopened.requestFor("test-pass"));
 
@@ -59,6 +99,8 @@ public class StationTest {
 
         station.save(origin, "", "192.168.1.51", "9200", LabelSize.SMALL);
         Station reopened = new Station(context);
+        assertTrue(reopened.configured());
+        assertEquals(origin, reopened.addressForSettings());
         assertEquals(origin + "/api/check-in", CheckInApi.checkInUrl(reopened.origin()).toExternalForm());
         Station.PrinterSettings current = reopened.printerSettings();
         assertEquals(LabelSize.SMALL, current.size());

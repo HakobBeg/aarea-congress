@@ -56,7 +56,7 @@ This application serves one event per database. Use a separate database for a fu
 | `SCANNER_TOKEN` | Distinct, random PDA credential, at least 24 characters |
 | `SESSION_SECRET` | Random session-signing secret, at least 32 characters |
 
-4. Deploy and use the HTTPS origin for registration and PDA setup. Approve a test registration at an inbox you control, scan its emailed QR on the venue network and check the label for sizing and legibility. A second scan should show **Already checked in**.
+4. Deploy the registration service at the event address. For this congress, set the PDA’s **Event address** to `https://aarea.am/congress`. The PDA sends check-ins to `https://aarea.am/congress/api/check-in`. Approve a test registration at an inbox you control, scan its emailed QR on the venue network and check the label for sizing and legibility. A second scan should show **Already checked in**.
 
 [Vercel static build settings](https://vercel.com/docs/builds/configure-a-build) · [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction)
 

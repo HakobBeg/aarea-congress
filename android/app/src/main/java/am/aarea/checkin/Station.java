@@ -8,11 +8,13 @@ import android.util.Base64;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -22,6 +24,8 @@ final class Station {
     record PrinterSettings(String address, int port, LabelSize size) {}
 
     private static final String KEY_ALIAS = "aarea.station.access.v1";
+    static final String CONGRESS_ADDRESS = "https://aarea.am/congress";
+    private static final Pattern ASSOCIATION_HOME = Pattern.compile("https://aarea\\.am(?::443)?/?", Pattern.CASE_INSENSITIVE);
     private final SharedPreferences prefs;
 
     Station(Context context) {
@@ -29,9 +33,14 @@ final class Station {
     }
 
     String origin() { return prefs.getString("origin", ""); }
+    String addressForSettings() {
+        String saved = origin();
+        return saved.isEmpty() || ASSOCIATION_HOME.matcher(saved).matches() ? CONGRESS_ADDRESS : saved;
+    }
     String printer() { return prefs.getString("printer", ""); }
     int port() { return prefs.getInt("port", 9100); }
-    boolean configured() { return prefs.contains("key") && !printer().isEmpty(); }
+    private boolean hasPrinterAndToken() { return prefs.contains("key") && !printer().isEmpty(); }
+    boolean configured() { return hasPrinterAndToken() && origin().equals(addressForSettings()); }
 
     LabelSize labelSize() {
         String saved = prefs.getString("labelSize", "");
@@ -39,27 +48,36 @@ final class Station {
             if (size.name().equals(saved)) return size;
         }
         // Stations configured before the size selector printed on 75 × 47 mm stock.
-        return configured() ? LabelSize.LARGE : LabelSize.SMALL;
+        return hasPrinterAndToken() ? LabelSize.LARGE : LabelSize.SMALL;
     }
 
     PrinterSettings printerSettings() {
         return new PrinterSettings(printer(), port(), labelSize());
     }
 
-    void save(String address, String newKey, String printerIp, String portText, LabelSize size) throws Exception {
+    private static String normalizeEventAddress(String address) {
+        String input = address.trim();
+        String error = "Enter the full event address, for example " + CONGRESS_ADDRESS + ".";
         URI uri;
         try {
-            uri = new URI(address.trim()).normalize();
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Enter a valid HTTPS event address.");
+            uri = new URI(input);
+            if (uri.getScheme() == null && !input.startsWith("/")) uri = new URI("https://" + input);
+            uri = uri.normalize();
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException(error);
         }
         if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
                 || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null) {
-            throw new IllegalArgumentException("Enter an HTTPS event address such as https://example.com/congress.");
+            throw new IllegalArgumentException(error);
         }
         String path = uri.getRawPath();
         if (path.endsWith("/")) path = path.substring(0, path.length() - 1);
         String eventAddress = "https://" + uri.getRawAuthority() + path;
+        return ASSOCIATION_HOME.matcher(eventAddress).matches() ? CONGRESS_ADDRESS : eventAddress;
+    }
+
+    void save(String address, String newKey, String printerIp, String portText, LabelSize size) throws Exception {
+        String eventAddress = normalizeEventAddress(address);
         String[] octets = printerIp.trim().split("\\.", -1);
         if (octets.length != 4) throw new IllegalArgumentException("Enter the printer’s IPv4 address.");
         for (String value : octets) {

@@ -3,6 +3,7 @@ package am.aarea.checkin;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Looper;
 import android.text.method.PasswordTransformationMethod;
 import android.view.KeyEvent;
 import android.view.View;
@@ -15,6 +16,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
 
@@ -52,6 +54,34 @@ public class SetupScanTest {
         assertTrue(dialog.isShowing());
         assertEquals(oldAddress, settings.getString("origin", ""));
         assertFalse(settings.contains("key"));
+    }
+
+    @Test public void attendeeScanOnLegacyAssociationStationOpensCorrectedSetup() {
+        SharedPreferences settings = RuntimeEnvironment.getApplication()
+            .getSharedPreferences("station", Context.MODE_PRIVATE);
+        settings.edit().clear().putString("origin", "https://aarea.am").putString("printer", "192.168.1.50")
+            .putString("key", "old-credential").commit();
+        CheckInActivity activity = Robolectric.buildActivity(CheckInActivity.class).setup().get();
+        View screen = activity.findViewById(android.R.id.content);
+        EditText pass = screen.findViewById(viewWithText(screen, "Attendee pass").getLabelFor());
+        pass.setText("aarea1.test-token");
+        viewWithText(screen, "Verify and check in").performClick();
+
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(dialog.isShowing());
+        View form = dialog.getWindow().getDecorView();
+        EditText address = form.findViewById(viewWithText(form, "Event address").getLabelFor());
+        EditText token = form.findViewById(viewWithText(form, "Scanner token").getLabelFor());
+        assertEquals("https://aarea.am/congress", address.getText().toString());
+        assertEquals("Scan or enter the token", token.getHint().toString());
+        assertEquals("", pass.getText().toString());
+
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        assertTrue(dialog.isShowing());
+        assertNotNull(viewWithText(form, "Enter the scanner token for this event address."));
+        assertEquals("https://aarea.am", settings.getString("origin", ""));
+        assertFalse(settings.contains("requestId"));
     }
 
     private static void pressEnter(AlertDialog dialog, EditText field) {

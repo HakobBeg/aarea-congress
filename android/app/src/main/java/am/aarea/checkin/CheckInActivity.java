@@ -117,13 +117,17 @@ public final class CheckInActivity extends Activity {
 
     private void ready() {
         setStatus(station.configured() ? "Ready to scan" : "Set up this station",
-            station.configured() ? "New check-ins print one badge automatically." : "Add the event address, scanner token and label printer in Station settings.",
+            station.configured() ? "New check-ins print one badge automatically." : "Confirm the event address, scanner token and printer in Station settings.",
             INK, null);
     }
 
     private void submitScan() {
         if (busy) return;
-        if (!station.configured()) { editSettings(); return; }
+        if (!station.configured()) {
+            scan.setText("");
+            editSettings();
+            return;
+        }
         String token = scan.getText().toString().trim();
         if (token.isEmpty()) return;
         scan.setText("");
@@ -211,8 +215,8 @@ public final class CheckInActivity extends Activity {
         LinearLayout form = column(18);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(form);
-        EditText address = formField(form, "Event address", station.origin(), "Scan or enter the event URL", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        EditText key = formField(form, "Scanner token", "", station.configured() ? "Leave blank to keep saved token" : "Scan or enter the token", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        EditText address = formField(form, "Event address", station.addressForSettings(), Station.CONGRESS_ADDRESS, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        EditText key = formField(form, "Scanner token", "", station.configured() ? "Leave blank to keep this event’s token" : "Scan or enter the token", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         if (android.os.Build.VERSION.SDK_INT >= 26) key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         EditText ip = formField(form, "Printer IPv4 address", station.printer(), "192.168.1.50", InputType.TYPE_CLASS_PHONE);
         prepareSetupField(address, key);
@@ -233,7 +237,7 @@ public final class CheckInActivity extends Activity {
         TextView error = label("", 15, WARNING, false);
         error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         add(form, error, 6);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Station settings")
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Station settings · " + BuildConfig.VERSION_NAME)
             .setView(scroll).setNegativeButton("Cancel", null).setPositiveButton("Save", null).create();
         dialog.setOnKeyListener((ignored, code, event) -> {
             if (code != KeyEvent.KEYCODE_ENTER && code != KeyEvent.KEYCODE_NUMPAD_ENTER) return false;

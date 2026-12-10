@@ -4,7 +4,7 @@ The door app verifies an emailed RSVP pass, checks in the approved attendee and 
 
 ## Install and configure
 
-Version 1.3 updates the distributed 1.1 and 1.2 test APKs in place. Previously configured stations keep their printer settings. For the original 1.0 test APK, which used a different signing key, record the event URL, printer IP and port and have the scanner token available before removing it and installing the current version.
+Version 1.4 updates the distributed 1.1–1.3 test APKs in place. Open **Station settings** and check that **Event address** shows `https://aarea.am/congress`. If a station previously saved only `https://aarea.am`, scan the congress token and tap **Save** to confirm the corrected address. Previously configured stations keep their printer settings. For the original 1.0 test APK, which used a different signing key, record the event URL, printer IP and port and have the scanner token available before removing it and installing the current version.
 
 1. Build the debug APK from this folder using `./gradlew assembleDebug` with an Android SDK containing API 35 and Build Tools 35.0.0, plus JDK 17. Android Studio can also build the Gradle project. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. For a managed rollout, sign the release build with your organization’s Android signing key.
 2. Install the APK on an Android 7.0 or newer PDA. Configure the hardware scanner to output QR contents as **keystrokes**, with an **Enter key event** appended. For Zebra DataWedge, associate the profile with the package `am.aarea.checkin`, enable Barcode Input and Keystroke Output, then enable **Send ENTER key** under Basic Data Formatting. [Zebra scanner guide](https://techdocs.zebra.com/datawedge/latest/guide/output/keystroke/)
@@ -20,12 +20,12 @@ Version 1.3 updates the distributed 1.1 and 1.2 test APKs in place. Previously c
 
 ## Display the setup codes on a Mac
 
-After building the APK and installing the repository’s npm dependencies, run these commands from the repository root in zsh. Enter the token at the hidden prompt and substitute the event address. The Wi-Fi address in this example comes from the Mac’s `en0` interface.
+After building the APK and installing the repository’s npm dependencies, run these commands from the repository root in zsh. Enter the token at the hidden prompt. The Wi-Fi address in this example comes from the Mac’s `en0` interface.
 
 ```zsh
 read -rs 'station_token?Scanner token: '
 echo
-print -rn -- "$station_token" | node android/share-setup.mjs --host "$(ipconfig getifaddr en0)" --event 'https://event.example.com/congress'
+print -rn -- "$station_token" | node android/share-setup.mjs --host "$(ipconfig getifaddr en0)" --event 'https://aarea.am/congress'
 unset station_token
 ```
 
