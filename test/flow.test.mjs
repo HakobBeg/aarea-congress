@@ -56,11 +56,6 @@ for (const [engine, databaseUrl] of engines) {
     });
     const sent = type => mail.filter(message => message.type === type);
     const event = JSON.parse(await readFile(new URL('../public/event.json', import.meta.url), 'utf8'));
-    const previousLocation = {
-      venue: 'Unpublished hall', venueHy: 'Չհրապարակված սրահ',
-      directionsUrl: 'https://unpublished.example/google', yandexDirectionsUrl: 'https://unpublished.example/yandex'
-    };
-    Object.assign(event, previousLocation);
     event.startsAt = new Date(Date.now() + 86400000).toISOString();
     const api = createApi(store, config, { sendEmail, getEvent: async () => event });
     const server = createServer(api);
@@ -181,12 +176,8 @@ for (const [engine, databaseUrl] of engines) {
     assert.doesNotMatch(declined.html, /cid:event-pass|calendar\.google\.com|\/api\/calendar/);
     for (const type of ['registered', 'approved', 'reminder', 'declined']) {
       const {html, text, attachments} = sent(type)[0].payload;
-      for (const value of Object.values(previousLocation)) {
-        assert.ok(!html.includes(value));
-        assert.ok(!text.includes(value));
-      }
       if (type !== 'registered') {
-        assert.ok(html.includes(event.location.labelHy) && text.includes(event.location.label));
+        assert.ok(html.includes(event.venueHy) && text.includes(event.venue));
       }
       assert.equal(attachments.some(item => item.filename.endsWith('-maps.png')), type === 'approved' || type === 'reminder');
     }
@@ -195,12 +186,11 @@ for (const [engine, databaseUrl] of engines) {
       const fileUrl = config.publicOrigin + '/api/calendar?lang=en';
       const imported = calendar(sent(type)[0].payload).replaceAll('\r\n ', '');
       assert.ok(imported.includes('LOCATION:Dvin\\, 40 Paronyan Street\\, Yerevan'));
-      for (const value of Object.values(previousLocation)) assert.ok(!imported.includes(value));
       const buttons = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
       const found = new Set();
       for (const [label, url, icon] of [
-        ['Google Maps', event.location.googleMapsUrl, 'google-maps.png'],
-        ['Yandex Maps', event.location.yandexMapsUrl, 'yandex-maps.png'],
+        ['Google Maps', event.directionsUrl, 'google-maps.png'],
+        ['Yandex Maps', event.yandexDirectionsUrl, 'yandex-maps.png'],
         ['Google Calendar', googleCalendarUrl(event), 'google-calendar.png'],
         ['Apple Calendar', fileUrl, 'apple-calendar.png'],
         ['Outlook', fileUrl, 'outlook.png']
@@ -327,7 +317,7 @@ test('retrying an outstanding approval after rescheduling updates the details an
   const config = {emailKey: 'test', emailFrom: 'organizer@example.test'};
   const event = { ...JSON.parse(await readFile(new URL('../public/event.json', import.meta.url))), version: 3 };
   const old = { ...event, calendarRevision: 0, startsAt: '2026-12-17T19:00:00+04:00',
-    dateLabel: '17 December 2026', dateLabelHy: 'Դեկտեմբերի 17', location: undefined };
+    dateLabel: '17 December 2026', dateLabelHy: 'Դեկտեմբերի 17', venueConfirmed: false };
   const id = await store.register({firstName: 'Ani', lastName: 'Example', email: 'ani@example.test',
     company: 'Example Realty', title: 'Agent', kind: 'member', invitedBy: null}, old);
   await store.decide(id, true, old);
@@ -346,6 +336,6 @@ test('retrying an outstanding approval after rescheduling updates the details an
   assert.deepEqual(initial.body.to, updated.body.to);
   assert.equal(initial.body.attachments.find(a => a.content_id === 'event-pass').content,
     updated.body.attachments.find(a => a.content_id === 'event-pass').content);
-  assert.ok(updated.body.text.includes(event.dateLabel) && updated.body.text.includes(event.location.label));
+  assert.ok(updated.body.text.includes(event.dateLabel) && updated.body.text.includes(event.venue));
   assert.doesNotMatch(updated.body.text, /17 December/);
 });

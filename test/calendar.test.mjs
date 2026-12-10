@@ -7,18 +7,18 @@ import { googleCalendarUrl, renderCalendar } from '../lib/calendar.mjs';
 
 const eventFile = new URL('../public/event.json', import.meta.url);
 const event = JSON.parse(await readFile(eventFile, 'utf8'));
-// Old venue fields must never override the current published location.
+// Early event snapshots can carry an unconfirmed venue.
 const previousLocation = {
   venue: 'Unconfirmed venue', venueHy: 'Չհրապարակված վայր',
   directionsUrl: 'https://unpublished.example/route', yandexDirectionsUrl: 'https://unpublished.example/second-route'
 };
-const previousEvent = { ...event, ...previousLocation };
+const previousEvent = { ...event, ...previousLocation, venueConfirmed: false };
 const unfold = file => file.replaceAll('\r\n ', '');
 
 test('calendar import uses one UID, known start, and UTF-8-safe iCalendar content lines', () => {
-  const english = renderCalendar(previousEvent);
-  const armenian = renderCalendar(previousEvent, 'hy');
-  const tentative = renderCalendar(previousEvent, 'hy', true);
+  const english = renderCalendar(event);
+  const armenian = renderCalendar(event, 'hy');
+  const tentative = renderCalendar(event, 'hy', true);
   assert.ok(armenian.endsWith('END:VCALENDAR\r\n'));
   assert.ok(!armenian.replaceAll('\r\n', '').includes('\n'));
   for (const line of armenian.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
@@ -35,12 +35,14 @@ test('calendar import uses one UID, known start, and UTF-8-safe iCalendar conten
   assert.match(armenian, /SEQUENCE:3\r\nSTATUS:CONFIRMED/);
   assert.match(tentative, /SEQUENCE:2\r\nSTATUS:TENTATIVE/);
   assert.ok(unfold(tentative).includes('Հայտը սպասում է հաստատման'));
+  assert.doesNotMatch(renderCalendar(previousEvent), /\r\nLOCATION:/);
+  assert.equal(new URL(googleCalendarUrl(previousEvent)).searchParams.has('location'), false);
   const special = unfold(renderCalendar({ ...event, title: 'a\\b, c;\r\nATTENDEE:example' }));
   assert.ok(special.includes('SUMMARY:a\\\\b\\, c\\;\\nATTENDEE:example\r\n'));
 });
 
 test('Google Calendar template localizes the program and uses the Yerevan start without a made-up end', () => {
-  const url = new URL(googleCalendarUrl(previousEvent, 'hy', true));
+  const url = new URL(googleCalendarUrl(event, 'hy', true));
   assert.equal(url.origin, 'https://calendar.google.com');
   assert.equal(url.searchParams.get('action'), 'TEMPLATE');
   assert.equal(url.searchParams.get('dates'), '20261222T150000Z/20261222T150000Z');
@@ -48,7 +50,7 @@ test('Google Calendar template localizes the program and uses the Yerevan start 
   assert.equal(url.searchParams.get('etz'), 'Asia/Yerevan');
   assert.ok(url.searchParams.get('text').includes(event.titleHy));
   assert.ok(url.searchParams.get('text').includes('Հայտը սպասում է հաստատման'));
-  assert.equal(url.searchParams.get('location'), event.location.labelHy);
+  assert.equal(url.searchParams.get('location'), event.venueHy);
   assert.ok(url.searchParams.get('details').includes(event.descriptionHy));
   for (const value of Object.values(previousLocation)) assert.ok(!url.searchParams.get('details').includes(value));
 });

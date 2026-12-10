@@ -8,12 +8,15 @@
   "calendarRevision": 1,
   "dateLabel": "Tuesday, 22 December 2026 · 19:00 (Yerevan)",
   "dateLabelHy": "Երեքշաբթի, 22 դեկտեմբերի 2026 · 19:00 (Երևանի ժամանակով)",
-  "location": {
-    "label": "Dvin, 40 Paronyan Street, Yerevan",
-    "labelHy": "Դվին, Պարոնյան փողոց 40, Երևան",
-    "googleMapsUrl": "https://www.google.com/maps/dir/?api=1&destination=Seven+Visions+Resort+and+Places+The+Dvin%2C+40+Paronyan+Street%2C+Yerevan%2C+Armenia",
-    "yandexMapsUrl": "https://yandex.com/maps/org/seven_visions_resort_and_places_the_dvin/188160876591/"
-  },
+  "venueConfirmed": true,
+  "venue": "Dvin, 40 Paronyan Street, Yerevan",
+  "venueHy": "Դվին, Պարոնյան փողոց 40, Երևան",
+  "venueName": "Dvin",
+  "venueNameHy": "Դվին",
+  "address": "40 Paronyan Street, Yerevan",
+  "addressHy": "Պարոնյան փողոց 40, Երևան",
+  "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=Seven+Visions+Resort+and+Places+The+Dvin%2C+40+Paronyan+Street%2C+Yerevan%2C+Armenia",
+  "yandexDirectionsUrl": "https://yandex.com/maps/org/seven_visions_resort_and_places_the_dvin/188160876591/",
   "description": "The reception, networking and media Q&A begin at 19:00. The official program at 20:00 features Garegin Khumaryan, CEO. Networking and a DJ party follow.",
   "descriptionHy": "Ժամը 19:00-ին կսկսվեն հյուրերի ընդունելությունը, ծանոթությունն ու լրատվամիջոցների հետ հարցուպատասխանը։ Ժամը 20:00-ին կմեկնարկի պաշտոնական ծրագիրը՝ գլխավոր գործադիր տնօրեն Գարեգին Խումարյանի մասնակցությամբ։ Այնուհետև նախատեսված են ազատ շփում և DJ երեկույթ։",
   "agenda": [

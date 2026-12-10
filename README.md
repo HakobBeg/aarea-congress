@@ -42,7 +42,7 @@ Calendar-enabled messages include a Google Calendar link and a downloadable `.ic
 
 ## Set the event details
 
-The registration page, emails and calendar use [event.json](public/event.json). The reception starts at 19:00 Yerevan time and the formal program starts at 20:00. The venue is Dvin, 40 Paronyan Street, Yerevan. The location includes the Armenian and English display address and both map links. Edit the English and Armenian descriptions and agenda together when the program changes. For a date or venue change, update the event facts and `calendarUpdatedAt`, increment `calendarRevision`, and keep the same `calendarUid`. Outstanding decision emails and reminders use the revised schedule when retried. Previously delivered messages are not resent automatically.
+The registration page, emails and calendar use [event.json](public/event.json). The reception starts at 19:00 Yerevan time and the formal program starts at 20:00. The venue is Dvin, 40 Paronyan Street, Yerevan. The published venue fields include the Armenian and English address and both map links. Set `venueConfirmed` to true to display them. Edit the English and Armenian descriptions and agenda together when the program changes. For a date or venue change, update the event facts and `calendarUpdatedAt`, increment `calendarRevision`, and keep the same `calendarUid`. Outstanding decision emails and reminders use the revised schedule when retried. Previously delivered messages are not resent automatically.
 
 This application serves one event per database. Use a separate database for a future event so that registrations, approvals and passes remain scoped to their event.
 
