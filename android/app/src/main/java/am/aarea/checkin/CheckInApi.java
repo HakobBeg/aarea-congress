@@ -7,8 +7,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
-import javax.net.ssl.HttpsURLConnection;
 
 final class CheckInApi {
     static final class Badge {
@@ -40,11 +40,11 @@ final class CheckInApi {
     }
 
     static URL checkInUrl(String eventAddress) throws MalformedURLException {
-        return new URL(eventAddress + "/api/check-in");
+        return new URL(Station.normalizeEventAddress(eventAddress) + "/api/check-in");
     }
 
     static Result check(String eventAddress, String key, String token, String requestId) throws Exception {
-        HttpsURLConnection api = (HttpsURLConnection) checkInUrl(eventAddress).openConnection();
+        HttpURLConnection api = (HttpURLConnection) checkInUrl(eventAddress).openConnection();
         try {
             api.setConnectTimeout(8000);
             api.setReadTimeout(10000);

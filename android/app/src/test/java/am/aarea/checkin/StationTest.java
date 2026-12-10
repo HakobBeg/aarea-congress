@@ -25,13 +25,29 @@ public class StationTest {
         station = new Station(context);
     }
 
+    @Test public void checkInTransportIsScopedToTheInstalledApp() throws Exception {
+        String local = "http://172.20.10.2:4175";
+        if (BuildConfig.LAN_TEST) {
+            assertEquals(local + "/api/check-in", CheckInApi.checkInUrl(local).toString());
+            assertEquals("http://192.168.1.10:4175", Station.normalizeEventAddress("192.168.1.10:4175/"));
+            for (String address : new String[] {"https://aarea.am/congress", "http://10.0.0.1.example.com:4175",
+                    "http://172.32.0.1:4175", "http://192.168.1.3:4175/private", "http://127.0.0.1:4175",
+                    "http://192.168.1.3:4175?test", "http://10.0.0.1@8.8.8.8:4175"}) {
+                assertThrows(IllegalArgumentException.class, () -> CheckInApi.checkInUrl(address));
+            }
+        } else {
+            assertThrows(IllegalArgumentException.class, () -> CheckInApi.checkInUrl(local));
+        }
+    }
+
     @Test public void newStationDefaultsToSmall() {
         assertEquals(LabelSize.SMALL, station.labelSize());
-        assertEquals("https://aarea.am/congress", station.addressForSettings());
+        assertEquals(BuildConfig.LAN_TEST ? "" : "https://aarea.am/congress", station.addressForSettings());
         assertFalse(station.configured());
     }
 
     @Test public void savedAssociationHomepageRequiresExplicitCongressSetup() throws Exception {
+        org.junit.Assume.assumeFalse(BuildConfig.LAN_TEST);
         String printer = "192.168.1.50";
         prefs.edit().putString("origin", "https://aarea.am").putString("printer", printer)
             .putString("key", "old-credential").commit();
@@ -49,6 +65,7 @@ public class StationTest {
     }
 
     @Test public void congressAddressCanBeTypedWithoutScheme() throws Exception {
+        org.junit.Assume.assumeFalse(BuildConfig.LAN_TEST);
         String event = "https://aarea.am/congress";
         String printer = "192.168.1.50";
         prefs.edit().putString("origin", event).putString("printer", printer)
@@ -69,7 +86,7 @@ public class StationTest {
     }
 
     @Test public void scannedEventAddressWithPathPersistsAndRoutesCheckIn() throws Exception {
-        String event = "https://example.test/congress";
+        String event = BuildConfig.LAN_TEST ? "http://192.168.1.10:4175" : "https://example.test/congress";
         String printer = "192.168.1.50";
         prefs.edit().putString("origin", event).putString("printer", printer)
             .putString("key", "saved-encrypted-key").commit();
@@ -89,7 +106,7 @@ public class StationTest {
     }
 
     @Test public void legacyStationRetainsLargeUntilNewSizeIsSaved() throws Exception {
-        String origin = "https://event.example.com";
+        String origin = BuildConfig.LAN_TEST ? "http://192.168.1.10:4175" : "https://event.example.com";
         String address = "192.168.1.50";
         prefs.edit().putString("origin", origin).putString("printer", address)
             .putInt("port", 9100).putString("key", "saved-encrypted-key").commit();

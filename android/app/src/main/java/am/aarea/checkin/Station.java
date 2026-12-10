@@ -35,12 +35,13 @@ final class Station {
     String origin() { return prefs.getString("origin", ""); }
     String addressForSettings() {
         String saved = origin();
+        if (BuildConfig.LAN_TEST) return saved;
         return saved.isEmpty() || ASSOCIATION_HOME.matcher(saved).matches() ? CONGRESS_ADDRESS : saved;
     }
     String printer() { return prefs.getString("printer", ""); }
     int port() { return prefs.getInt("port", 9100); }
     private boolean hasPrinterAndToken() { return prefs.contains("key") && !printer().isEmpty(); }
-    boolean configured() { return hasPrinterAndToken() && origin().equals(addressForSettings()); }
+    boolean configured() { return hasPrinterAndToken() && !origin().isEmpty() && origin().equals(addressForSettings()); }
 
     LabelSize labelSize() {
         String saved = prefs.getString("labelSize", "");
@@ -55,8 +56,19 @@ final class Station {
         return new PrinterSettings(printer(), port(), labelSize());
     }
 
-    private static String normalizeEventAddress(String address) {
+    static String normalizeEventAddress(String address) {
         String input = address.trim();
+        if (BuildConfig.LAN_TEST) {
+            // Use a literal LAN IP from the setup QR. Never resolve a name or follow a redirect.
+            URI local = URI.create(input.contains("://") ? input : "http://" + input);
+            if (!"http".equalsIgnoreCase(local.getScheme()) || !privateIpv4(local.getHost())
+                    || local.getUserInfo() != null || local.getQuery() != null || local.getFragment() != null
+                    || local.getPort() < 1 || local.getPort() > 65535
+                    || !("".equals(local.getRawPath()) || "/".equals(local.getRawPath()))) {
+                throw new IllegalArgumentException("Scan the local event address from the Mac’s LAN test page.");
+            }
+            return "http://" + local.getHost() + ":" + local.getPort();
+        }
         String error = "Enter the full event address, for example " + CONGRESS_ADDRESS + ".";
         URI uri;
         try {
@@ -74,6 +86,18 @@ final class Station {
         if (path.endsWith("/")) path = path.substring(0, path.length() - 1);
         String eventAddress = "https://" + uri.getRawAuthority() + path;
         return ASSOCIATION_HOME.matcher(eventAddress).matches() ? CONGRESS_ADDRESS : eventAddress;
+    }
+
+    private static boolean privateIpv4(String host) {
+        if (host == null) return false;
+        String[] parts = host.split("\\.", -1);
+        if (parts.length != 4) return false;
+        for (String part : parts) {
+            if (!part.matches("0|[1-9][0-9]{0,2}") || Integer.parseInt(part) > 255) return false;
+        }
+        int second = Integer.parseInt(parts[1]);
+        return parts[0].equals("10") || (parts[0].equals("172") && second >= 16 && second <= 31)
+            || (parts[0].equals("192") && second == 168);
     }
 
     void save(String address, String newKey, String printerIp, String portText, LabelSize size) throws Exception {

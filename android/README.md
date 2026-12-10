@@ -31,6 +31,17 @@ unset station_token
 
 Open the setup sheet address printed in the terminal on that Mac. It shows the APK download, event address and scanner token as three separate QR codes. Other devices on the Wi-Fi can download the APK. The server holds the QR images in memory and closes after two hours. Press Control-C to close it sooner.
 
+## Test on a router without internet
+
+Connect the Mac, PDA and printer to the same router. The printer can use Ethernet. Keep the Mac awake. The Mac needs Node 24+ and the repository’s npm dependencies installed. Build the separate test app once with `./gradlew assembleLanTest` in the Android folder, using the Android toolchain above. Once the dependencies and APK are on the Mac, test sessions work offline.
+
+1. From the repository root run `npm run lan-test`. Open **http://127.0.0.1:4175/** on the Mac. After moving from a hotspot to the router, refresh this page. If the Mac has two connections, choose the IP on the printer’s network.
+2. Scan **Install AAREA LAN Test** with the PDA camera, or enter the displayed download address in the PDA browser. Open **AAREA LAN Test**. For a scanner with a per-app keyboard profile, associate keystroke output and Enter with package `am.aarea.checkin.lantest`.
+3. In **Station settings**, scan **Event address** and **Test scanner token** from the Mac. Enter the IP shown on your printer, choose the printer port (usually 9100) and label size, then tap **Save**. If the PDA reports that Wi-Fi has no internet, choose to stay connected.
+4. In **Attendee pass**, scan a sample guest from the Mac. The first scan checks in the guest and sends the sticker. Scanning the same code on another PDA shows the original arrival and suppresses an extra print. **Invalid pass** produces a red decline. Refresh the QR sheet or open the [local organizer desk](http://127.0.0.1:4173/admin/) with `npm run dev` running to see the result.
+
+All scanners in the rehearsal use the same test token. The test service admits only the sample passes issued for that batch and stores arrivals in the Mac’s local SQLite database. Restarts keep the test token, passes and timestamps. To get fresh first-scan examples, stop the test server and run `npm run lan-test -- --batch 2` (use a new batch number for later sets). For real guests, open the regular **AAREA Check-in** app with the hosted event address and its live scanner token.
+
 ## At the door
 
 Focus the **Attendee pass** field and squeeze the PDA trigger. An operator can also paste the QR contents and tap **Verify and check in**. Green confirms a recorded arrival. The screen shows the server’s original check-in time in Yerevan, including on repeat scans. Red means the scan was declined or the scanner could not confirm the check-in.

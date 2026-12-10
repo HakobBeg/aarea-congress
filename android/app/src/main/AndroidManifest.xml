@@ -1,8 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <application android:allowBackup="false" android:usesCleartextTraffic="false"
-        android:label="AAREA Check-in" android:icon="@drawable/association_mark" android:theme="@style/AppTheme">
+    <application android:allowBackup="false" android:usesCleartextTraffic="${allowHttp}"
+        android:label="${appLabel}" android:icon="@drawable/association_mark" android:theme="@style/AppTheme">
         <activity android:name=".CheckInActivity" android:exported="true"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize">

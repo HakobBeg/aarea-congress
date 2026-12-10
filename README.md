@@ -68,6 +68,8 @@ This application serves one event per database. Use a separate database for a fu
 
 ## Configure a PDA
 
+To rehearse with a printer and a router that has no internet, use the [offline scanner test](android/README.md#test-on-a-router-without-internet). The Mac hosts the test API and QR sheet, and the sample guests appear in the local organizer desk.
+
 In **Station settings**, scan the event’s HTTPS address and scanner token from the Mac setup sheet. Enter this desk’s printer IPv4 address and port, and choose **40 × 30 mm** or **75 × 47 mm** for the labels loaded. The app supports Android 7+, a QR reader sending keystrokes followed by Enter, and a 203 dpi ZPL printer over raw TCP (default port 9100). The PDA needs connectivity to the event service to verify passes and local network access to its printer. See the [Android installation and operator guide](android/README.md) for the setup sheet, APK build, scanner profile and print recovery.
 
 ## Verification

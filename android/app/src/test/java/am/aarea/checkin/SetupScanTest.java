@@ -32,7 +32,7 @@ import static org.junit.Assert.*;
 public class SetupScanTest {
     @Test public void scanningBothSettingsReplacesAddressAndWaitsForExplicitSave() {
         String oldAddress = "https://old.example.com";
-        String eventAddress = "https://event.example.com/congress";
+        String eventAddress = BuildConfig.LAN_TEST ? "http://192.168.1.10:4175" : "https://event.example.com/congress";
         SharedPreferences settings = RuntimeEnvironment.getApplication()
             .getSharedPreferences("station", Context.MODE_PRIVATE);
         settings.edit().clear().putString("origin", oldAddress).commit();
@@ -62,6 +62,7 @@ public class SetupScanTest {
     }
 
     @Test public void attendeeScanOnLegacyAssociationStationOpensCorrectedSetup() {
+        org.junit.Assume.assumeFalse(BuildConfig.LAN_TEST);
         SharedPreferences settings = RuntimeEnvironment.getApplication()
             .getSharedPreferences("station", Context.MODE_PRIVATE);
         settings.edit().clear().putString("origin", "https://aarea.am").putString("printer", "192.168.1.50")

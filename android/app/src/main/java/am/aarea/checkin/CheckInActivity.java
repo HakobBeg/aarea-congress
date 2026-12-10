@@ -82,7 +82,7 @@ public final class CheckInActivity extends Activity {
         association.setPadding(dp(8), 0, 0, 0);
         brand.addView(association);
         body.addView(brand);
-        body.addView(label("Event check-in", 34, INK, true));
+        body.addView(label(BuildConfig.LAN_TEST ? "LAN test check-in" : "Event check-in", 34, INK, true));
         add(body, label("Scan an attendee’s QR pass with the PDA trigger.", 17, MUTED, false), 6);
 
         LinearLayout card = column(18);
@@ -252,7 +252,8 @@ public final class CheckInActivity extends Activity {
         LinearLayout form = column(18);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(form);
-        EditText address = formField(form, "Event address", station.addressForSettings(), Station.CONGRESS_ADDRESS, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        String addressHint = BuildConfig.LAN_TEST ? "Scan the address from the Mac" : Station.CONGRESS_ADDRESS;
+        EditText address = formField(form, "Event address", station.addressForSettings(), addressHint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText key = formField(form, "Scanner token", "", station.configured() ? "Leave blank to keep this event’s token" : "Scan or enter the token", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         if (android.os.Build.VERSION.SDK_INT >= 26) key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         EditText ip = formField(form, "Printer IPv4 address", station.printer(), "192.168.1.50", InputType.TYPE_CLASS_PHONE);
