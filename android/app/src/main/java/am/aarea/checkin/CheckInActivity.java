@@ -14,11 +14,13 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import java.security.GeneralSecurityException;
 import java.util.concurrent.ExecutorService;
@@ -131,6 +133,7 @@ public final class CheckInActivity extends Activity {
         }
         lock(true);
         setStatus("Verifying pass…", "", INK, null);
+        Station.PrinterSettings printer = station.printerSettings();
         worker.execute(() -> {
             try {
                 String key = station.accessKey();
@@ -139,7 +142,7 @@ public final class CheckInActivity extends Activity {
                 if (checked.duplicate) {
                     finishWork("Already checked in", badgeText(checked.badge) + "\n\nUse Print badge again if a replacement is needed.", WARNING, checked.badge);
                 } else {
-                    printBadge(checked.badge);
+                    printBadge(checked.badge, printer);
                 }
             } catch (CheckInApi.Denied e) {
                 finishWork("Pass declined", e.getMessage(), WARNING, null);
@@ -151,9 +154,9 @@ public final class CheckInActivity extends Activity {
         });
     }
 
-    private void printBadge(CheckInApi.Badge badge) {
+    private void printBadge(CheckInApi.Badge badge, Station.PrinterSettings printer) {
         try {
-            BadgePrinter.send(getAssets(), station.printer(), station.port(), badge);
+            BadgePrinter.send(getAssets(), printer.address(), printer.port(), badge, printer.size());
             finishWork("Checked in · Badge sent", badgeText(badge), TEAL, badge);
         } catch (Exception e) {
             finishWork("Checked in · Check printer", badgeText(badge) + "\n\nCheck the label tray, printer address and Wi-Fi. If the badge is missing, tap Print badge again.", WARNING, badge);
@@ -174,7 +177,8 @@ public final class CheckInActivity extends Activity {
             .setPositiveButton("Print badge", (dialog, which) -> {
                 lock(true);
                 setStatus("Sending badge…", badgeText(badge), INK, null);
-                worker.execute(() -> printBadge(badge));
+                Station.PrinterSettings printer = station.printerSettings();
+                worker.execute(() -> printBadge(badge, printer));
             }).show();
     }
 
@@ -213,7 +217,18 @@ public final class CheckInActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 26) key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         EditText ip = formField(form, "Printer IPv4 address", station.printer(), "192.168.1.50", InputType.TYPE_CLASS_PHONE);
         EditText port = formField(form, "Printer TCP port", String.valueOf(station.port()), "9100", InputType.TYPE_CLASS_NUMBER);
-        add(form, label("ZPL printer · " + BadgePrinter.WIDTH_MM + " × " + BadgePrinter.HEIGHT_MM + " mm labels · 203 dpi", 14, MUTED, false), 6);
+        TextView sizeLabel = label("Label size", 14, INK, true);
+        add(form, sizeLabel, 10);
+        Spinner sizes = new Spinner(this);
+        sizes.setId(View.generateViewId());
+        sizeLabel.setLabelFor(sizes.getId());
+        sizes.setMinimumHeight(dp(48));
+        ArrayAdapter<LabelSize> options = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, LabelSize.values());
+        options.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        sizes.setAdapter(options);
+        sizes.setSelection(options.getPosition(station.labelSize()));
+        form.addView(sizes);
+        add(form, label("ZPL printer · 203 dpi", 14, MUTED, false), 6);
         TextView error = label("", 15, WARNING, false);
         error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         add(form, error, 6);
@@ -222,7 +237,8 @@ public final class CheckInActivity extends Activity {
         dialog.setOnShowListener(shown -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
                 String previousOrigin = station.origin();
-                station.save(address.getText().toString(), key.getText().toString(), ip.getText().toString(), port.getText().toString());
+                station.save(address.getText().toString(), key.getText().toString(), ip.getText().toString(),
+                    port.getText().toString(), (LabelSize) sizes.getSelectedItem());
                 dialog.dismiss();
                 if (lastBadge == null || !previousOrigin.equals(station.origin())) ready();
             } catch (IllegalArgumentException e) {

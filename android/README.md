@@ -4,12 +4,19 @@ The door app verifies an emailed RSVP pass, checks in the approved attendee and 
 
 ## Install and configure
 
-The distributed 1.1 test APK uses a new signing key. On a PDA with the original 1.0 test APK, record the event URL, printer IP and port, and have the scanner key available before removing 1.0. Install 1.1 and re-enter those station settings.
+Version 1.2 updates the distributed 1.1 test APK in place. A configured 1.1 station keeps its 75 × 47 mm label setting until you choose another size. For the original 1.0 test APK, which used a different signing key, record the event URL, printer IP and port and have the scanner key available before removing it and installing the current version.
 
 1. Build the debug APK from this folder using `./gradlew assembleDebug` with an Android SDK containing API 35 and Build Tools 35.0.0, plus JDK 17. Android Studio can also build the Gradle project. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. For a managed rollout, sign the release build with your organization’s Android signing key.
 2. Install the APK on an Android 7.0 or newer PDA. Configure the hardware scanner to output QR contents as **keystrokes**, with an **Enter key event** appended. For Zebra DataWedge, associate the profile with the package `am.aarea.checkin`, enable Barcode Input and Keystroke Output, then enable **Send ENTER key** under Basic Data Formatting. [Zebra scanner guide](https://techdocs.zebra.com/datawedge/latest/guide/output/keystroke/)
 3. Connect the PDA to a network that can reach both the event website and the printer. In **Station settings**, enter the event’s HTTPS origin, its scanner access key, the printer’s IPv4 address and the raw TCP port (usually 9100). The station stores the access key encrypted using Android Keystore.
-4. Load **75 × 47 mm labels** in a **203 dpi ZPL-compatible network printer**, with the 75 mm side across the printhead and 47 mm along the feed. The app includes Noto Sans Armenian and rasterizes badge text on the PDA. The printer receives one 600 × 376 dot label as a ZPL graphic. [Zebra graphic field specification](https://docs.zebra.com/us/en/printers/software/zpl-pg/c-zpl-zpl-commands/r-zpl-gf.html)
+4. Load the labels in a **203 dpi ZPL-compatible network printer**. In **Station settings → Label size**, select the stock loaded at that desk and tap **Save**. The first measurement is the width across the printhead. The second is the length along the feed.
+
+   | Label size | Printed graphic |
+   | --- | --- |
+   | 40 × 30 mm (default for a new station) | 320 × 240 dots |
+   | 75 × 47 mm | 600 × 376 dots |
+
+   The app includes Noto Sans Armenian and rasterizes the attendee’s name, company and job title on the PDA. First prints and reprints use the station’s selected size. [Zebra graphic field specification](https://docs.zebra.com/us/en/printers/software/zpl-pg/c-zpl-gf.html)
 
 ## At the door
 

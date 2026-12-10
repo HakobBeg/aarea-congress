@@ -19,6 +19,8 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 final class Station {
+    record PrinterSettings(String address, int port, LabelSize size) {}
+
     private static final String KEY_ALIAS = "aarea.station.access.v1";
     private final SharedPreferences prefs;
 
@@ -31,7 +33,20 @@ final class Station {
     int port() { return prefs.getInt("port", 9100); }
     boolean configured() { return prefs.contains("key") && !printer().isEmpty(); }
 
-    void save(String address, String newKey, String printerIp, String portText) throws Exception {
+    LabelSize labelSize() {
+        String saved = prefs.getString("labelSize", "");
+        for (LabelSize size : LabelSize.values()) {
+            if (size.name().equals(saved)) return size;
+        }
+        // Stations configured before the size selector printed on 75 × 47 mm stock.
+        return configured() ? LabelSize.LARGE : LabelSize.SMALL;
+    }
+
+    PrinterSettings printerSettings() {
+        return new PrinterSettings(printer(), port(), labelSize());
+    }
+
+    void save(String address, String newKey, String printerIp, String portText, LabelSize size) throws Exception {
         URI uri;
         try {
             uri = new URI(address.trim()).normalize();
@@ -63,7 +78,8 @@ final class Station {
             throw new IllegalArgumentException("Enter the scanner key for this event address.");
         }
         SharedPreferences.Editor changes = prefs.edit().putString("origin", newOrigin)
-            .putString("printer", printerIp.trim()).putInt("port", newPort);
+            .putString("printer", printerIp.trim()).putInt("port", newPort)
+            .putString("labelSize", size.name());
         if (!newKey.trim().isEmpty()) {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, secret());
