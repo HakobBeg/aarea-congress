@@ -2,8 +2,10 @@ package am.aarea.checkin;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Looper;
 import android.text.Spanned;
 import android.text.method.PasswordTransformationMethod;
@@ -30,6 +32,26 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33)
 public class SetupScanTest {
+    @Test public void offlineInstallerOpensDraftSettingsForTheSelectedMac() {
+        org.junit.Assume.assumeTrue(BuildConfig.LAN_TEST);
+        String origin = "http://192.168.4.22:4175";
+        Uri link = Uri.parse("aarea-lan://station/setup").buildUpon().appendQueryParameter("address", origin).build();
+        Intent intent = new Intent(Intent.ACTION_VIEW, link).addCategory(Intent.CATEGORY_BROWSABLE);
+        Context context = RuntimeEnvironment.getApplication();
+        assertNotNull(intent.resolveActivity(context.getPackageManager()));
+        SharedPreferences prefs = context.getSharedPreferences("station", Context.MODE_PRIVATE);
+        prefs.edit().clear().commit();
+        Robolectric.buildActivity(CheckInActivity.class, intent).setup();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        View form = dialog.getWindow().getDecorView();
+        EditText address = form.findViewById(viewWithText(form, "Event address").getLabelFor());
+        EditText token = form.findViewById(viewWithText(form, "Scanner token").getLabelFor());
+        assertEquals(origin, address.getText().toString());
+        assertSame(token, dialog.getCurrentFocus());
+        assertFalse(prefs.contains("origin"));
+        assertFalse(prefs.contains("key"));
+    }
+
     @Test public void scanningBothSettingsReplacesAddressAndWaitsForExplicitSave() {
         String oldAddress = "https://old.example.com";
         String eventAddress = BuildConfig.LAN_TEST ? "http://192.168.1.10:4175" : "https://event.example.com/congress";

@@ -60,14 +60,20 @@ final class Station {
         String input = address.trim();
         if (BuildConfig.LAN_TEST) {
             // Use a literal LAN IP from the setup QR. Never resolve a name or follow a redirect.
-            URI local = URI.create(input.contains("://") ? input : "http://" + input);
+            String error = "Enter the Mac’s router IP or scan Event address from its offline setup page.";
+            URI local;
+            try {
+                local = new URI(input.contains("://") ? input : "http://" + input);
+            } catch (URISyntaxException e) {
+                throw new IllegalArgumentException(error);
+            }
             if (!"http".equalsIgnoreCase(local.getScheme()) || !privateIpv4(local.getHost())
                     || local.getUserInfo() != null || local.getQuery() != null || local.getFragment() != null
-                    || local.getPort() < 1 || local.getPort() > 65535
+                    || local.getRawAuthority().endsWith(":") || local.getPort() == 0 || local.getPort() > 65535
                     || !("".equals(local.getRawPath()) || "/".equals(local.getRawPath()))) {
-                throw new IllegalArgumentException("Scan the local event address from the Mac’s LAN test page.");
+                throw new IllegalArgumentException(error);
             }
-            return "http://" + local.getHost() + ":" + local.getPort();
+            return "http://" + local.getHost() + ":" + (local.getPort() == -1 ? 4175 : local.getPort());
         }
         String error = "Enter the full event address, for example " + CONGRESS_ADDRESS + ".";
         URI uri;

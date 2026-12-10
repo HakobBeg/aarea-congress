@@ -114,10 +114,15 @@ export async function startLanTest({stateDir = join(project, '.local'), port = 4
           'Content-Disposition':'attachment; filename="AAREA-LAN-Test.apk"'});
         return res.end(req.method === 'HEAD' ? undefined : apk);
       }
-      if (url.pathname !== '/') return res.writeHead(404).end();
+      if (url.pathname !== '/' && !(url.pathname === '/setup' && !local)) return res.writeHead(404).end();
       let body;
       if (!local) {
-        body = page('Install AAREA LAN Test', '<p><a href="' + apkRoute + '">Download the LAN test APK</a></p><p>Open the app and scan the two setup codes displayed on the Mac.</p>');
+        const address = 'http://' + ip + ':' + port;
+        const openSettings = 'aarea-lan://station/setup?address=' + encodeURIComponent(address);
+        body = page('AAREA LAN Test', '<h2>Install or update the offline app</h2><p><a href="' + apkRoute + '">Download AAREA LAN Test</a></p>' +
+          '<p>After installation, return to this page on the PDA.</p><h2>Connect to the Mac</h2>' +
+          '<p><a href="' + openSettings + '">Open offline station settings</a></p><p>The event address will be filled in. Scan the test token from the Mac and enter the printer IP.</p>' +
+          '<p>For manual setup, open <strong>AAREA LAN Test → Station settings</strong> and enter <code>' + address + '</code>.</p>');
       } else {
         const networks = connections();
         const selected = networks.find(n => n.ip === url.searchParams.get('lan')) || networks.find(n => n.name === 'en0') || networks[0];
@@ -130,10 +135,11 @@ export async function startLanTest({stateDir = join(project, '.local'), port = 4
         if (!selected) content += '<p>Connect the Mac to the router, then refresh this page for the setup codes.</p>';
         else {
           const base = 'http://' + selected.ip + ':' + port;
-          const [apkQr, eventQr] = await Promise.all([qr(base + apkRoute), qr(base)]);
+          const setupUrl = base + '/setup';
+          const [setupQr, eventQr] = await Promise.all([qr(setupUrl), qr(base)]);
           content += '<h2>Set up the scanner</h2><div class="grid">' +
-            card('Install AAREA LAN Test', apkQr, 'Use the PDA camera or open <a href="' + base + '">' + base + '</a> in its browser.') +
-            card('Event address', eventQr, 'In <strong>Station settings</strong>, scan this into <strong>Event address</strong>: <code>' + base + '</code>.') +
+            card('Set up this PDA', setupQr, 'Scan with the PDA camera or open <a href="' + setupUrl + '">' + setupUrl + '</a> in its browser. Install <strong>AAREA LAN Test</strong>, then tap <strong>Open offline station settings</strong> on the PDA page.') +
+            card('Event address', eventQr, 'If entering the address manually in <strong>AAREA LAN Test</strong>, scan this code or type <code>' + base + '</code>. An HTTPS prompt belongs to the live app.') +
             card('Test scanner token', tokenQr, 'Scan into <strong>Scanner token</strong>, enter the printer IP, choose your label size and tap <strong>Save</strong>.') + '</div>';
         }
         content += '<h2>Test attendee passes</h2><p>In the app’s <strong>Attendee pass</strong> field, scan a guest once for a green check-in and a badge. Scan the same code again for <strong>Already checked in</strong>.</p><div class="grid">';

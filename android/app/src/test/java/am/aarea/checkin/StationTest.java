@@ -30,7 +30,11 @@ public class StationTest {
         if (BuildConfig.LAN_TEST) {
             assertEquals(local + "/api/check-in", CheckInApi.checkInUrl(local).toString());
             assertEquals("http://192.168.1.10:4175", Station.normalizeEventAddress("192.168.1.10:4175/"));
+            assertEquals("http://192.168.1.10:4175", Station.normalizeEventAddress("192.168.1.10"));
+            assertEquals("http://10.0.1.2:4175", Station.normalizeEventAddress("http://10.0.1.2/"));
+            assertEquals("http://10.0.1.2:8000", Station.normalizeEventAddress("10.0.1.2:8000"));
             for (String address : new String[] {"https://aarea.am/congress", "http://10.0.0.1.example.com:4175",
+                    "192.168.1.10:", "10.0.0.2:zero", "10.0.0.2:0", "169.254.0.1", "8.8.8.8",
                     "http://172.32.0.1:4175", "http://192.168.1.3:4175/private", "http://127.0.0.1:4175",
                     "http://192.168.1.3:4175?test", "http://10.0.0.1@8.8.8.8:4175"}) {
                 assertThrows(IllegalArgumentException.class, () -> CheckInApi.checkInUrl(address));

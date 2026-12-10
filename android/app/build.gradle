@@ -24,7 +24,7 @@ android {
         lanTest {
             initWith debug
             applicationIdSuffix '.lantest'
-            versionNameSuffix '-lan'
+            versionNameSuffix '-lan.2'
             buildConfigField 'boolean', 'LAN_TEST', 'true'
             manifestPlaceholders = [appLabel: 'AAREA LAN Test', allowHttp: 'true']
         }
@@ -36,6 +36,12 @@ android {
     }
     testOptions {
         unitTests.includeAndroidResources = true
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType('lanTest')) { variant ->
+        variant.outputs.each { it.versionCode.set(7) }
     }
 }
 

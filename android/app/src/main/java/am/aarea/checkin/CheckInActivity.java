@@ -2,10 +2,12 @@ package am.aarea.checkin;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -127,6 +129,23 @@ public final class CheckInActivity extends Activity {
         settings.setOnClickListener(v -> editSettings());
         add(body, settings, 16);
         ready();
+        Intent intent = getIntent();
+        if (BuildConfig.LAN_TEST && Intent.ACTION_VIEW.equals(intent.getAction())) {
+            Uri data = intent.getData();
+            if (data != null && "aarea-lan".equals(data.getScheme()) && "station".equals(data.getEncodedAuthority())
+                    && "/setup".equals(data.getEncodedPath())) {
+                String address = data.getQueryParameter("address");
+                String suggested = null;
+                if (address != null) {
+                    try {
+                        suggested = Station.normalizeEventAddress(address);
+                    } catch (IllegalArgumentException ignored) {
+                        // Leave an invalid link for the operator to correct manually.
+                    }
+                }
+                editSettings(suggested);
+            }
+        }
     }
 
     private void ready() {
@@ -249,11 +268,17 @@ public final class CheckInActivity extends Activity {
     }
 
     private void editSettings() {
+        editSettings(null);
+    }
+
+    private void editSettings(String suggestedAddress) {
         LinearLayout form = column(18);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(form);
-        String addressHint = BuildConfig.LAN_TEST ? "Scan the address from the Mac" : Station.CONGRESS_ADDRESS;
-        EditText address = formField(form, "Event address", station.addressForSettings(), addressHint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        String addressHint = BuildConfig.LAN_TEST ? "Mac’s router IP" : Station.CONGRESS_ADDRESS;
+        EditText address = formField(form, "Event address", suggestedAddress == null ? station.addressForSettings() : suggestedAddress,
+            addressHint, InputType.TYPE_CLASS_TEXT | (BuildConfig.LAN_TEST ? InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS : InputType.TYPE_TEXT_VARIATION_URI));
+        if (BuildConfig.LAN_TEST) add(form, label("Scan Event address from the Mac or enter its router IP. The default port is 4175.", 14, MUTED, false), 2);
         EditText key = formField(form, "Scanner token", "", station.configured() ? "Leave blank to keep this event’s token" : "Scan or enter the token", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         if (android.os.Build.VERSION.SDK_INT >= 26) key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         EditText ip = formField(form, "Printer IPv4 address", station.printer(), "192.168.1.50", InputType.TYPE_CLASS_PHONE);
@@ -275,7 +300,8 @@ public final class CheckInActivity extends Activity {
         TextView error = label("", 15, WARNING, false);
         error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         add(form, error, 6);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Station settings · " + BuildConfig.VERSION_NAME)
+        String settingsTitle = BuildConfig.LAN_TEST ? "Offline station settings" : "Station settings";
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(settingsTitle + " · " + BuildConfig.VERSION_NAME)
             .setView(scroll).setNegativeButton("Cancel", null).setPositiveButton("Save", null).create();
         dialog.setOnKeyListener((ignored, code, event) -> {
             if (code != KeyEvent.KEYCODE_ENTER && code != KeyEvent.KEYCODE_NUMPAD_ENTER) return false;
@@ -302,8 +328,12 @@ public final class CheckInActivity extends Activity {
         }));
         dialog.setOnDismissListener(d -> scan.requestFocus());
         dialog.show();
-        address.requestFocus();
-        address.selectAll();
+        if (suggestedAddress != null) {
+            key.requestFocus();
+        } else {
+            address.requestFocus();
+            address.selectAll();
+        }
     }
 
     private void prepareSetupField(EditText input, EditText next) {
