@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#194459">
   <meta name="description" content="Request a place at the Armenian Association of Real Estate Agencies event. Approved guests receive a QR pass by email.">
   <title>AAREA Conference &amp; Realtors’ Mega Party · Event registration</title>
-  <link rel="icon" href="/brand/mark.png">
-  <link rel="preload" href="/fonts/noto-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/brand-type.css">
-  <link rel="stylesheet" href="/registration.css">
-  <script type="module" src="/registration.js"></script>
+  <link rel="icon" href="./brand/mark.png">
+  <link rel="preload" href="./fonts/noto-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./brand-type.css">
+  <link rel="stylesheet" href="./registration.css">
+  <script type="module" src="./registration.js"></script>
 </head>
 <body>
   <svg class="definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -29,7 +29,7 @@
   <header class="site-header">
     <div class="shell header-row">
       <div class="brand">
-        <img id="brand-logo" class="brand-logo" src="/brand/logo-en.png" alt="Armenian Association of Real Estate Agencies">
+        <img id="brand-logo" class="brand-logo" src="./brand/logo-en.png" alt="Armenian Association of Real Estate Agencies">
         <span class="brand-divider" aria-hidden="true"></span>
         <span class="brand-context" data-text="events">Events</span>
       </div>
@@ -47,9 +47,7 @@
   <main>
     <div class="shell event-layout">
     <section class="invitation" aria-labelledby="event-title">
-      <div class="invitation-ornament" aria-hidden="true">
-        <i></i><i></i><i></i><i></i>
-      </div>
+      <img class="invitation-collage" src="./brand/congress-evening.webp" alt="" width="1320" height="440" fetchpriority="high">
       <div class="invitation-inner">
         <h1 id="event-title">AAREA Conference &amp; Realtors’ Mega Party</h1>
         <div class="event-facts">
@@ -70,7 +68,7 @@
           <h2 id="registration-heading" data-text="heading">Event registration</h2>
         </header>
         <noscript>Enable JavaScript in your browser to submit your registration.</noscript>
-        <form id="request-form" method="post" action="/api/register">
+        <form id="request-form" method="post" action="./api/register">
           <div class="field-grid">
             <div class="entry-row entry-pair">
               <label class="entry has-icon">
@@ -140,7 +138,7 @@
           <p class="receipt-recipient"><span data-text="recipient">To</span> <bdi id="submitted-email"></bdi></p>
           <div id="receipt-card"></div>
         </section>
-        <p><a id="pending-calendar" href="/api/calendar?lang=en&amp;tentative=1" data-text="calendarHold">Save a tentative calendar hold (.ics)</a></p>
+        <p><a id="pending-calendar" href="./api/calendar?lang=en&amp;tentative=1" data-text="calendarHold">Save a tentative calendar hold (.ics)</a></p>
       </div>
     </section>
     <div id="programme-home">
@@ -151,7 +149,7 @@
         <p id="event-description" hidden></p>
       </div>
       <div class="host">
-        <img class="host-mark" src="/brand/mark.png" alt="" width="42" height="42">
+        <img class="host-mark" src="./brand/mark.png" alt="" width="42" height="42">
         <div><p class="meta-label" data-text="host">Organizer</p><p class="host-name" data-text="hostName">Armenian Association of Real Estate Agencies</p></div>
       </div>
     </aside>
@@ -159,10 +157,10 @@
     <section class="sponsors" aria-labelledby="sponsor-heading">
       <h2 id="sponsor-heading" data-text="strategicPartners">Strategic partners</h2>
       <ul class="sponsor-logos">
-        <li><img src="/brand/sponsors/red-invest-group.webp" alt="Red Invest Group" width="450" height="231"></li>
-        <li><img src="/brand/sponsors/silver-rea.webp" alt="Silver REA" width="320" height="320"></li>
-        <li><img src="/brand/sponsors/banali.webp" alt="banali" width="512" height="137"></li>
-        <li><img src="/brand/sponsors/alex-r.webp" alt="ALEX-R" width="168" height="150"></li>
+        <li><img src="./brand/sponsors/red-invest-group.webp" alt="Red Invest Group" width="450" height="231"></li>
+        <li><img src="./brand/sponsors/silver-rea.webp" alt="Silver REA" width="320" height="320"></li>
+        <li><img src="./brand/sponsors/banali.webp" alt="banali" width="512" height="137"></li>
+        <li><img src="./brand/sponsors/alex-r.webp" alt="ALEX-R" width="168" height="150"></li>
       </ul>
     </section>
     </div>

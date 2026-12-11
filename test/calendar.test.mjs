@@ -31,9 +31,11 @@ test('calendar import uses one UID, known start, and UTF-8-safe iCalendar conten
   assert.ok(unfold(english).includes('LOCATION:Dvin\\, 40 Paronyan Street\\, Yerevan\r\n'));
   for (const file of [armenian, tentative]) assert.ok(unfold(file).includes('LOCATION:Դվին\\, Պարոնյան փողոց 40\\, Երևան\r\n'));
   assert.ok(unfold(armenian).includes(event.titleHy));
-  assert.ok(unfold(armenian).includes('20:00'));
-  assert.match(armenian, /SEQUENCE:3\r\nSTATUS:CONFIRMED/);
-  assert.match(tentative, /SEQUENCE:2\r\nSTATUS:TENTATIVE/);
+  for (const file of [english, armenian, tentative]) {
+    for (const time of ['19:00', '20:00', '21:30']) assert.ok(unfold(file).includes(time));
+  }
+  assert.match(armenian, /SEQUENCE:5\r\nSTATUS:CONFIRMED/);
+  assert.match(tentative, /SEQUENCE:4\r\nSTATUS:TENTATIVE/);
   assert.ok(unfold(tentative).includes('Հայտը սպասում է հաստատման'));
   assert.doesNotMatch(renderCalendar(previousEvent), /\r\nLOCATION:/);
   assert.equal(new URL(googleCalendarUrl(previousEvent)).searchParams.has('location'), false);

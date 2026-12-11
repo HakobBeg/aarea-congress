@@ -1,3 +1,15 @@
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("./fonts/instrument-serif-latin.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif Armenian";
+  src: url("./fonts/noto-serif-armenian.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0530-058F,U+FB13-FB17;
+}
 :root {
   color-scheme: light;
   --paper: #f6f9fa;
@@ -40,12 +52,21 @@ button:disabled { cursor: wait; }
 .language button[aria-pressed="true"] { color: var(--ink); font-weight: 750; }
 .language button:hover { background: var(--selected); color: var(--accent); }
 .language-divider { height: 12px; width: 1px; background: var(--rule); }
-.invitation { grid-area: invitation; position: relative; isolation: isolate; overflow: clip; background: var(--cover); color: white; border-radius: 12px 12px 0 0; }
-.invitation-ornament {
-  position: absolute; z-index: -1; pointer-events: none; inset: -12% 8% auto auto;
-  height: 48%; display: flex; gap: clamp(7px, .8vw, 15px); transform: skewX(17deg); color: #7699a9;
+.invitation {
+  grid-area: invitation;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(115deg, #182136, #2e1c35 85%);
+  color: #fffaf1;
 }
-.invitation-ornament i { width: 2px; background: currentColor; }
+.invitation-collage {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 178px;
+  object-fit: cover;
+  border-bottom: 2px solid #dca66f;
+}
 .invitation-inner { padding: clamp(22px, 3vh, 38px) clamp(20px, 2.2vw, 36px); display: grid; gap: clamp(15px, 2.3vh, 27px); }
 #compact-date { display: none; }
 .event-facts { display: grid; gap: 6px; }
@@ -53,12 +74,12 @@ button:disabled { cursor: wait; }
 .venue-maps { display: flex; flex-wrap: wrap; column-gap: 12px; }
 .venue-maps a { color: #eaf2f4; font-size: 12px; text-underline-offset: 2px; }
 .venue-maps a:focus-visible { outline-color: white; }
-h1 { max-width: min(92%, 18ch); font: 700 clamp(35px, 3.6vw, 58px)/1.06 var(--sans); letter-spacing: -.045em; text-wrap: balance; overflow-wrap: anywhere; }
+h1 { font: 400 clamp(40px, 4vw, 62px)/1 "Noto Serif Armenian", "Instrument Serif", Georgia, serif; text-wrap: balance; overflow-wrap: anywhere; }
 .title-word { white-space: nowrap; }
-html:lang(hy) h1 { max-width: min(93%, 23ch); font-size: clamp(32px, 2.75vw, 44px); line-height: 1.12; letter-spacing: -.035em; }
+html:lang(hy) h1 { font-size: clamp(32px, 2.75vw, 44px); line-height: 1.16; }
 .event-fact { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .event-fact > div { min-width: 0; }
-.event-fact > .icon { width: 19px; height: 19px; margin-top: 2px; color: #c6dde4; }
+.event-fact > .icon { width: 19px; height: 19px; margin-top: 2px; color: #f0bd86; }
 .event-fact strong { font-size: 14px; font-weight: 550; line-height: 1.4; }
 .fact-detail { display: block; font-size: 12px; line-height: 1.45; margin-top: 1px; color: #eaf2f4; }
 .fact-detail:empty { display: none; }
@@ -286,10 +307,9 @@ html:lang(hy) .form-heading h2,html:lang(hy) .success h2 { font-size: clamp(24px
   .sponsor-logos img { height: 35px; }
   .invitation { border-radius: 10px; }
   .invitation-inner { padding: 15px 17px; gap: 9px; }
-  .invitation-ornament { inset: -8px 25px auto auto; height: 40px; gap: 5px; }
-  .invitation-ornament i { width: 1px; }
-  h1 { max-width: calc(100% - 18px); font-size: clamp(24px,5.6vw,34px); }
-  html:lang(hy) h1 { max-width: calc(100% - 18px); font-size: clamp(22px,5.2vw,31px); }
+  .invitation-collage { max-height: 148px; }
+  h1 { font-size: clamp(30px,7.2vw,40px); }
+  html:lang(hy) h1 { font-size: clamp(23px,5.5vw,32px); }
   .event-fact { gap: 6px; }
   .event-fact > .icon { width: 15px; height: 15px; margin-top: 1px; }
   .event-fact strong { font-size: 13px; line-height: 1.4; }
@@ -344,7 +364,6 @@ html:lang(hy) .form-heading h2,html:lang(hy) .success h2 { font-size: clamp(24px
   .entry-caption { font-size: 13px; }
 }
 @media (max-width: 350px) and (max-height: 600px) {
-  .invitation-ornament { display: none; }
   .invitation-inner { padding-block: 8px; }
   h1,html:lang(hy) h1 { max-width: 100%; font-size: 19px; }
   .registration-panel { padding: 8px 10px; }
@@ -364,7 +383,6 @@ html:lang(hy) .form-heading h2,html:lang(hy) .success h2 { font-size: clamp(24px
 }
 
 @media (forced-colors: active) {
-  .invitation-ornament { display: none; }
   .entry:focus-within,.choice input:focus-visible + .choice-face { outline: 2px solid Highlight; }
   .entry input[aria-invalid="true"] { border-bottom: 2px dashed CanvasText; }
   .choice input:checked + .choice-face { outline: 2px solid Highlight; outline-offset: -2px; }
