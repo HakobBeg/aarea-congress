@@ -71,12 +71,19 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
   for (const path of ['', 'admin/', 'admin/emails/']) {
     const page = await request(path);
     assert.equal(page.status, 200);
+    assert.equal(page.headers.get('cache-control'), 'no-store');
     const html = await page.text();
     for (const [, attr] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
       const url = new URL(attr.replaceAll('&amp;', '&'), base + path);
       if (url.origin !== origin || !/\.(?:css|m?js|png|webp|woff2)$/.test(url.pathname)) continue;
       assert.ok(url.pathname.startsWith('/congress/'), url.href);
-      assert.equal((await fetch(url)).status, 200, url.href);
+      assert.match(url.searchParams.get('v'), /^[a-f0-9]{16}$/, url.href);
+      const asset = await fetch(url);
+      assert.equal(asset.status, 200, url.href);
+      assert.equal(asset.headers.get('cache-control'), 'public, max-age=31536000, immutable', url.href);
+      if (url.pathname.endsWith('registration.js')) {
+        assert.ok((await asset.text()).includes('./registration-receipt.mjs?v=' + url.searchParams.get('v')));
+      }
     }
   }
   const adminRedirect = await fetch(base + 'admin?filter=pending', { redirect: 'manual' });

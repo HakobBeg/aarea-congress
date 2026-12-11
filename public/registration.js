@@ -1,6 +1,6 @@
 // The visual design pass used Unslop by Damir Sokolovsky (CC BY 4.0).
 // https://github.com/heydamir/unslop
-import { appPath } from './app-path.js';
+import { appPath, assetPath } from './app-path.js';
 import { registrationReceiptCard } from './registration-receipt.mjs';
 
 const copy = {
@@ -217,7 +217,7 @@ function updateLanguage() {
   }
   const logo = document.querySelector("#brand-logo");
   document.querySelector("#pending-calendar").href = appPath("api/calendar") + "?lang=" + language + "&tentative=1";
-  logo.src = appPath("brand/logo-" + language + ".png");
+  logo.src = assetPath("brand/logo-" + language + ".png");
   logo.alt = strings.hostName;
   if (submitting) submitButton.querySelector("span").textContent = strings.sending;
   for (const input of form.querySelectorAll('input[aria-invalid="true"]')) updateFieldError(input);
@@ -303,7 +303,7 @@ form.addEventListener("submit", async (event) => {
       return;
     }
     document.querySelector("#submitted-email").textContent = data.email;
-    document.querySelector("#receipt-card").innerHTML = registrationReceiptCard("./brand/logo-en.png");
+    document.querySelector("#receipt-card").innerHTML = registrationReceiptCard(assetPath("brand/logo-en.png"));
     document.querySelector("#registration-content").hidden = true;
     document.querySelector("#registration").setAttribute("aria-labelledby", "success-heading");
     document.querySelector("#success").hidden = false;
