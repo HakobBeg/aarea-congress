@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadConfig } from '../lib/security.mjs';
 import { sendSmtpMessage } from '../lib/smtp.mjs';
-import { sendInvitation } from '../lib/invitations.mjs';
+import { deliver, sendInvitation } from '../lib/invitations.mjs';
+import { openStore } from '../lib/store.mjs';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 test('production accepts the existing AAREA SMTP configuration without a Resend key', () => {
   const env = {
@@ -41,7 +44,10 @@ test('SMTP preserves bilingual content, inline QR images, calendar attachments a
     return { sendMail: async message => { messages.push(message); return { accepted: payload.to, rejected: [] }; } };
   };
   const smtp = (body, conf, key) => sendSmtpMessage(body, conf, key, factory);
-  const row = { id: 'test-recipient', message_type: 'approved', mail_payload: JSON.stringify(payload) };
+  const row = {
+    id: 'test-recipient', message_type: 'approved',
+    mail_payload: JSON.stringify({ version: 1, body: JSON.stringify(payload) }),
+  };
   const noHttp = () => { throw Error('SMTP must not call Resend'); };
   assert.equal(await sendInvitation(row, config, noHttp, smtp), 'sent');
   assert.equal(await sendInvitation(row, config, noHttp, smtp), 'sent');
@@ -55,4 +61,41 @@ test('SMTP preserves bilingual content, inline QR images, calendar attachments a
   await assert.rejects(sendSmtpMessage(payload, refused, 'rejected', () => ({
     sendMail: async () => ({ accepted: [], rejected: payload.to }),
   })), /did not accept/);
+});
+
+test('SMTP retries after rescheduling retain the pass and sender while updating the congress date and links', async t => {
+  const store = await openStore({ sqlitePath: ':memory:' });
+  t.after(() => store.close());
+  const eventFile = fileURLToPath(new URL('../public/event.json', import.meta.url));
+  const current = {
+    ...JSON.parse(await readFile(eventFile, 'utf8')), version: 3,
+    publicOrigin: 'https://aarea.am', publicBaseUrl: 'https://aarea.am/congress/',
+  };
+  const old = { ...current, calendarRevision: 0, startsAt: '2026-12-17T19:00:00+04:00',
+    dateLabel: '17 December 2026', dateLabelHy: 'Դեկտեմբերի 17', venueConfirmed: false };
+  const config = { emailTransport: 'smtp', emailFrom: 'evetns@aarea.am', eventFile };
+  const id = await store.register({ firstName: 'Ani', lastName: 'Test', company: 'Test', title: 'Agent',
+    email: 'qa@example.test', kind: 'member', invitedBy: null }, old);
+  await store.decide(id, true, old);
+  const attempts = [];
+  const send = (row, conf) => sendInvitation(row, conf, () => { throw Error('SMTP must not call Resend'); },
+    async (payload, _conf, key) => {
+      attempts.push({ key, payload });
+      if (attempts.length < 3) throw Error('Simulated SMTP failure');
+      return 'sent';
+    });
+  await deliver(store, id, 'approved', config, send, old);
+  await deliver(store, id, 'approved', config, send, current);
+  await deliver(store, id, 'approved', config, send, current);
+  await deliver(store, id, 'approved', config, send, current);
+  assert.equal(attempts.length, 3);
+  assert.notEqual(attempts[0].key, attempts[1].key);
+  assert.deepEqual(attempts[1], attempts[2]);
+  assert.equal(attempts[0].payload.attachments[0].content, attempts[1].payload.attachments[0].content);
+  const updated = attempts[1].payload;
+  assert.equal(updated.from, 'evetns@aarea.am');
+  assert.ok(updated.text.includes(current.dateLabel));
+  assert.ok(updated.text.includes(current.venue));
+  assert.ok(updated.html.includes('https://aarea.am/congress/api/calendar'));
+  assert.doesNotMatch(updated.text, /17 December/);
 });

@@ -1,17 +1,19 @@
 // The visual design pass used Unslop by Damir Sokolovsky (CC BY 4.0).
 // https://github.com/heydamir/unslop
 import { appPath } from './app-path.js';
+import { registrationReceiptCard } from './registration-receipt.mjs';
+
 const copy = {
   en: {
     events: "Events",
     skip: "Skip to registration",
-    directions: "Get directions",
     language: "Language",
     programme: "The evening",
     showProgram: "Program",
     close: "Close",
     localTime: "Yerevan time",
     host: "Organizer",
+    strategicPartners: "Strategic partners",
     hostName: "Armenian Association of Real Estate Agencies",
     heading: "Event registration",
     intro: "After approval, we’ll email your QR entry pass.",
@@ -27,9 +29,9 @@ const copy = {
     submit: "Request to attend",
     sending: "Sending request…",
     success: "Request received",
-    pending: "The organizer will review your request. We’ll email your registration updates to",
+    receiptHeading: "Registration email preview",
+    recipient: "To",
     calendarHold: "Save a tentative calendar hold (.ics)",
-    arrival: "Bring your QR pass to check in at the event.",
     required: "Please complete this field.",
     invalidEmail: "Enter a valid email address.",
     invalid: "Please check your registration details and try again.",
@@ -40,13 +42,13 @@ const copy = {
   hy: {
     events: "Միջոցառումներ",
     skip: "Անցնել գրանցմանը",
-    directions: "Բացել երթուղին",
     language: "Լեզու",
     programme: "Երեկոյի ծրագիր",
     showProgram: "Ծրագիր",
     close: "Փակել",
     localTime: "Երևանի ժամանակով",
     host: "Կազմակերպիչ",
+    strategicPartners: "Ռազմավարական գործընկերներ",
     hostName: "Հայաստանի անշարժ գույքի գործակալությունների ասոցիացիա",
     heading: "Միջոցառման գրանցում",
     intro: "Հաստատումից հետո QR անցագիրը կստանաք էլ․ փոստով։",
@@ -62,9 +64,9 @@ const copy = {
     submit: "Ուղարկել հայտը",
     sending: "Հայտն ուղարկվում է…",
     success: "Հայտն ստացվել է",
-    pending: "Կազմակերպիչը կդիտարկի ձեր հայտը։ Գրանցման վերաբերյալ նամակները կուղարկենք հետևյալ հասցեին՝",
+    receiptHeading: "Գրանցման նամակի նախադիտում",
+    recipient: "Ստացող՝",
     calendarHold: "Նախապես նշել օրացույցում (.ics)",
-    arrival: "Միջոցառման մուտքի մոտ ներկայացրեք QR անցագիրը։",
     required: "Լրացրեք այս դաշտը։",
     invalidEmail: "Մուտքագրեք վավեր էլեկտրոնային հասցե։",
     invalid: "Ստուգեք մուտքագրված տվյալները և կրկին փորձեք։",
@@ -139,7 +141,7 @@ function updateDate() {
   row.querySelector("[data-event-value]").textContent = dateLabel;
   document.querySelector("#event-time").textContent = timeLabel;
   document.querySelector("#compact-date").textContent = compactLabel;
-  document.querySelector("#program-date").textContent = [dateLabel, timeLabel].filter(Boolean).join(" · ");
+  document.querySelector("#program-date").textContent = [dateLabel, timeLabel, eventDetails.venueConfirmed ? localized("venue") : ""].filter(Boolean).join(" · ");
   row.hidden = !dateLabel;
 }
 
@@ -183,27 +185,15 @@ function updateEvent() {
   }));
   document.title = title + " · " + copy[language].heading;
   updateDate();
-  const venue = localized("venueName") || localized("venue");
-  document.querySelector("#program-address").textContent = localized("venue") || [venue, localized("address")].filter(Boolean).join(", ");
-  document.querySelector("#event-venue").hidden = !venue;
-  document.querySelector("#event-address").textContent = localized("address");
-  const plainVenue = document.querySelector("#venue-plain");
-  plainVenue.textContent = venue;
-  const directions = document.querySelector("#directions");
-  if (typeof eventDetails.directionsUrl === "string" && eventDetails.directionsUrl.startsWith("https://")) {
-    directions.href = eventDetails.directionsUrl;
-    directions.querySelector("span").textContent = venue;
-    directions.setAttribute("aria-label", venue + " · " + copy[language].directions);
-    directions.title = copy[language].directions;
-    directions.hidden = false;
-    plainVenue.hidden = true;
-  } else {
-    directions.removeAttribute("href");
-    directions.hidden = true;
-    plainVenue.hidden = false;
+  const venueLabel = eventDetails.venueConfirmed ? localized("venue") : "";
+  document.querySelector("#event-venue").hidden = !venueLabel;
+  document.querySelector("#venue-label").textContent = venueLabel;
+  for (const [id, url] of [["google-map", eventDetails.directionsUrl], ["yandex-map", eventDetails.yandexDirectionsUrl]]) {
+    const link = document.getElementById(id);
+    link.hidden = !url?.startsWith("https://");
+    if (link.hidden) link.removeAttribute("href");
+    else link.href = url;
   }
-  const facts = document.querySelector("#event-facts");
-  facts.hidden = !facts.querySelector(".event-fact:not([hidden])");
   updateAgenda();
 }
 
@@ -313,6 +303,7 @@ form.addEventListener("submit", async (event) => {
       return;
     }
     document.querySelector("#submitted-email").textContent = data.email;
+    document.querySelector("#receipt-card").innerHTML = registrationReceiptCard("./brand/logo-en.png");
     document.querySelector("#registration-content").hidden = true;
     document.querySelector("#registration").setAttribute("aria-labelledby", "success-heading");
     document.querySelector("#success").hidden = false;

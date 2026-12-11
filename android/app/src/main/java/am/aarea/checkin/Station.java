@@ -8,18 +8,24 @@ import android.util.Base64;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 final class Station {
+    record PrinterSettings(String address, int port, LabelSize size) {}
+
     private static final String KEY_ALIAS = "aarea.station.access.v1";
+    static final String CONGRESS_ADDRESS = "https://aarea.am/congress";
+    private static final Pattern ASSOCIATION_HOME = Pattern.compile("https://aarea\\.am(?::443)?/?", Pattern.CASE_INSENSITIVE);
     private final SharedPreferences prefs;
 
     Station(Context context) {
@@ -27,24 +33,81 @@ final class Station {
     }
 
     String origin() { return prefs.getString("origin", ""); }
+    String addressForSettings() {
+        String saved = origin();
+        if (BuildConfig.LAN_TEST) return saved;
+        return saved.isEmpty() || ASSOCIATION_HOME.matcher(saved).matches() ? CONGRESS_ADDRESS : saved;
+    }
     String printer() { return prefs.getString("printer", ""); }
     int port() { return prefs.getInt("port", 9100); }
-    boolean configured() { return prefs.contains("key") && !printer().isEmpty(); }
+    private boolean hasPrinterAndToken() { return prefs.contains("key") && !printer().isEmpty(); }
+    boolean configured() { return hasPrinterAndToken() && !origin().isEmpty() && origin().equals(addressForSettings()); }
 
-    void save(String address, String newKey, String printerIp, String portText) throws Exception {
+    LabelSize labelSize() {
+        String saved = prefs.getString("labelSize", "");
+        for (LabelSize size : LabelSize.values()) {
+            if (size.name().equals(saved)) return size;
+        }
+        // Stations configured before the size selector printed on 75 × 47 mm stock.
+        return hasPrinterAndToken() ? LabelSize.LARGE : LabelSize.SMALL;
+    }
+
+    PrinterSettings printerSettings() {
+        return new PrinterSettings(printer(), port(), labelSize());
+    }
+
+    static String normalizeEventAddress(String address) {
+        String input = address.trim();
+        if (BuildConfig.LAN_TEST) {
+            // Use a literal LAN IP from the setup QR. Never resolve a name or follow a redirect.
+            String error = "Enter the Mac’s router IP or scan Event address from its offline setup page.";
+            URI local;
+            try {
+                local = new URI(input.contains("://") ? input : "http://" + input);
+            } catch (URISyntaxException e) {
+                throw new IllegalArgumentException(error);
+            }
+            if (!"http".equalsIgnoreCase(local.getScheme()) || !privateIpv4(local.getHost())
+                    || local.getUserInfo() != null || local.getQuery() != null || local.getFragment() != null
+                    || local.getRawAuthority().endsWith(":") || local.getPort() == 0 || local.getPort() > 65535
+                    || !("".equals(local.getRawPath()) || "/".equals(local.getRawPath()))) {
+                throw new IllegalArgumentException(error);
+            }
+            return "http://" + local.getHost() + ":" + (local.getPort() == -1 ? 4175 : local.getPort());
+        }
+        String error = "Enter the full event address, for example " + CONGRESS_ADDRESS + ".";
         URI uri;
         try {
-            uri = new URI(address.trim()).normalize();
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Enter a valid HTTPS event address.");
+            uri = new URI(input);
+            if (uri.getScheme() == null && !input.startsWith("/")) uri = new URI("https://" + input);
+            uri = uri.normalize();
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException(error);
         }
         if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
-                || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
-                || !uri.getPath().matches("(?:/[A-Za-z0-9_-]+)*/?")) {
-            throw new IllegalArgumentException("Use the event’s HTTPS address, for example https://aarea.am/congress.");
+                || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null) {
+            throw new IllegalArgumentException(error);
         }
-        String eventPath = uri.getPath().replaceAll("/+$", "");
-        String newOrigin = "https://" + uri.getRawAuthority() + eventPath;
+        String path = uri.getRawPath();
+        if (path.endsWith("/")) path = path.substring(0, path.length() - 1);
+        String eventAddress = "https://" + uri.getRawAuthority() + path;
+        return ASSOCIATION_HOME.matcher(eventAddress).matches() ? CONGRESS_ADDRESS : eventAddress;
+    }
+
+    private static boolean privateIpv4(String host) {
+        if (host == null) return false;
+        String[] parts = host.split("\\.", -1);
+        if (parts.length != 4) return false;
+        for (String part : parts) {
+            if (!part.matches("0|[1-9][0-9]{0,2}") || Integer.parseInt(part) > 255) return false;
+        }
+        int second = Integer.parseInt(parts[1]);
+        return parts[0].equals("10") || (parts[0].equals("172") && second >= 16 && second <= 31)
+            || (parts[0].equals("192") && second == 168);
+    }
+
+    void save(String address, String newKey, String printerIp, String portText, LabelSize size) throws Exception {
+        String eventAddress = normalizeEventAddress(address);
         String[] octets = printerIp.trim().split("\\.", -1);
         if (octets.length != 4) throw new IllegalArgumentException("Enter the printer’s IPv4 address.");
         for (String value : octets) {
@@ -59,12 +122,13 @@ final class Station {
             newPort = -1;
         }
         if (newPort < 1 || newPort > 65535) throw new IllegalArgumentException("Enter a port from 1 to 65535.");
-        boolean changedOrigin = !newOrigin.equals(origin());
-        if (newKey.trim().isEmpty() && (!configured() || changedOrigin)) {
-            throw new IllegalArgumentException("Enter the scanner key for this event address.");
+        boolean changedEvent = !eventAddress.equals(origin());
+        if (newKey.trim().isEmpty() && (!configured() || changedEvent)) {
+            throw new IllegalArgumentException("Enter the scanner token for this event address.");
         }
-        SharedPreferences.Editor changes = prefs.edit().putString("origin", newOrigin)
-            .putString("printer", printerIp.trim()).putInt("port", newPort);
+        SharedPreferences.Editor changes = prefs.edit().putString("origin", eventAddress)
+            .putString("printer", printerIp.trim()).putInt("port", newPort)
+            .putString("labelSize", size.name());
         if (!newKey.trim().isEmpty()) {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, secret());
@@ -72,7 +136,7 @@ final class Station {
             byte[] encrypted = cipher.doFinal(newKey.trim().getBytes(StandardCharsets.UTF_8));
             changes.putString("key", iv + "." + Base64.encodeToString(encrypted, Base64.NO_WRAP));
         }
-        if (changedOrigin) changes.remove("passHash").remove("requestId");
+        if (changedEvent) changes.remove("passHash").remove("requestId");
         if (!changes.commit()) throw new IOException("Could not save station settings.");
     }
 

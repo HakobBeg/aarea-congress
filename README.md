@@ -1,6 +1,6 @@
 # AAREA Conference & Realtors’ Mega Party
 
-This project handles registration, organizer approval and door check-in for the December 17 event. The public registration form supports Armenian and English. The organizer desk is at `/admin/`. The Android PDA sends stickers directly to the printer on the venue network.
+This project handles registration, organizer approval and door check-in for the December 22, 2026 event at Dvin in Yerevan. The public registration form supports Armenian and English. The organizer desk is at `/admin/`. The Android PDA sends stickers directly to the printer on the venue network.
 
 For the AAREA website installation at `/congress/`, see the [self-hosting guide](deploy/README.md).
 It includes the production Node service, dedicated event database, Caddy routing,
@@ -22,18 +22,24 @@ Open [registration](http://127.0.0.1:4173/) or the [organizer desk](http://127.0
 1. Register as a member or a guest. Guests must name their inviter. Each new registration triggers a receipt. A repeated submission with the same email retains the first registration and its decision.
 2. In the organizer desk, review the attendee’s details and choose **Approve & send QR** or **Decline**. Both decisions trigger an email to the applicant.
 3. Open **Email templates** to inspect the four bilingual designs with a sample recipient. With the default local settings, each message is marked **local preview**. Use **View QR preview** on an approved row to test its personal pass. With a verified sender configured, **sent** means the mail provider accepted the message. **Email needs attention** filters the list to messages that staff can retry.
-4. At the event, a provisioned PDA scans the pass, records the arrival and sends the name, company and title to its configured printer. Refresh the guest list to see the arrival. Repeated scans show the existing check-in. The operator can explicitly reprint a missing or damaged badge.
+4. At the event, a provisioned PDA scans the pass, records the arrival and sends the name, company and title to its configured printer. Refresh the guest list to see **Checked in** in green with the first check-in date and time in Yerevan. **Not checked in** appears in red. Repeat scans and badge reprints preserve the original arrival time.
+
+## Attendance analytics
+
+In the organizer desk, choose **Download all attendance (CSV)** for a fresh export of the full guest list, including guests who have yet to arrive. Each row includes the attendee ID, name, company, title, membership type, registration decision and attendance status. Use `checked_in_at_yerevan` to group arrivals by local date or hour. The `checked_in_at_utc` column represents the same instant in UTC. Both include seconds and milliseconds.
+
+The server records the first successful check-in across all PDAs. Guests who have yet to check in have empty time columns. If a historical check-in contains an unreadable timestamp, its attendance status remains checked in and its time is left blank.
 
 ## Attendee emails and calendar entries
 
-Each email has Armenian and English HTML and plain-text content with the host, event name, date, Yerevan time, program and venue address. The [sample gallery](http://127.0.0.1:4173/admin/emails/) renders the same templates as the mail sender.
+Emails are available in Armenian and English as HTML and plain text. After a successful registration, the confirmation page displays the same bilingual receipt card as the first email. All four emails can be viewed in the [sample gallery](http://127.0.0.1:4173/admin/emails/).
 
 | Email | Trigger | What the attendee receives |
 | --- | --- | --- |
-| Registration received | First registration for that email | Request summary, organizer review status, directions and an optional tentative calendar hold |
-| Approval | Organizer approves | Personal QR pass, check-in instructions, directions and confirmed calendar entry |
+| Registration received | First registration for that email | A thank-you message explaining that the QR pass will follow at the same email address |
+| Approval | Organizer approves | Personal QR pass, check-in instructions and confirmed calendar entry |
 | Registration declined | Organizer declines | Decision and event details for reference |
-| Reminder | Organizer selects **Send reminder** or **Send reminders** | The same personal QR pass, event schedule, directions and confirmed calendar entry |
+| Reminder | Organizer selects **Send reminder** or **Send reminders** | The same personal QR pass, event schedule and confirmed calendar entry |
 
 **Send reminders** covers all approved guests who have yet to check in and have no previous reminder. It shows the recipient count before sending. Keep the desk open while it runs. You can stop after the current email and resume with the remaining recipients. Individual delivery failures can be retried from the guest row. The server checks eligibility before sending and closes reminders when the event begins.
 
@@ -41,7 +47,7 @@ Calendar-enabled messages include a Google Calendar link and a downloadable `.ic
 
 ## Set the event details
 
-The registration page, emails and calendar use [event.json](public/event.json). The reception starts at 19:00 Yerevan time and the formal program starts at 20:00. The venue is O₂ Gardens Conference Hall, 2/8 Silikyan 13th Street, Yerevan. The public page displays the individual `agenda` rows and venue name/address fields. The emails and calendar use the full `description` and `venue` strings. When details change, edit the English and Armenian fields together. For a time change, update `startsAt`, both date labels and `calendarUpdatedAt`. Keep the same `calendarUid` for this event. Each queued message saves its event details for consistent retries. [Official venue information](https://o2gardensrestaurant.am/en/terms/)
+The registration page, emails and calendar use [event.json](public/event.json). The reception starts at 19:00 Yerevan time and the formal program starts at 20:00. The venue is Dvin, 40 Paronyan Street, Yerevan. The published venue fields include the Armenian and English address and both map links. Set `venueConfirmed` to true to display them. Edit the English and Armenian descriptions and agenda together when the program changes. For a date or venue change, update the event facts and `calendarUpdatedAt`, increment `calendarRevision`, and keep the same `calendarUid`. Outstanding decision emails and reminders use the revised schedule when retried. Previously delivered messages are not resent automatically.
 
 This application serves one event per database. Use a separate database for a future event so that registrations, approvals and passes remain scoped to their event.
 
@@ -61,13 +67,15 @@ This application serves one event per database. Use a separate database for a fu
 | `SCANNER_TOKEN` | Distinct, random PDA credential, at least 24 characters |
 | `SESSION_SECRET` | Random session-signing secret, at least 32 characters |
 
-4. Deploy and use the HTTPS origin for registration and PDA setup. Approve a test registration at an inbox you control, scan its emailed QR on the venue network and check the label for sizing and legibility. A second scan should show **Already checked in**.
+4. Deploy the registration service at the event address. For this congress, set the PDA’s **Event address** to `https://aarea.am/congress`. The PDA sends check-ins to `https://aarea.am/congress/api/check-in`. Approve a test registration at an inbox you control, scan its emailed QR on the venue network and check the label for sizing and legibility. A second scan should show **Already checked in**.
 
 [Vercel static build settings](https://vercel.com/docs/builds/configure-a-build) · [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction)
 
 ## Configure a PDA
 
-The station settings accept the event HTTPS origin, `SCANNER_TOKEN`, printer IPv4 address and port. The initial profile supports Android 7+, a QR reader sending keystrokes followed by Enter, and a 203 dpi ZPL printer over raw TCP (default port 9100) with 3 × 2 inch labels. The PDA needs connectivity to the event service to verify passes and local network access to its printer. See the [Android installation and operator guide](android/README.md) for the APK build, scanner profile and print recovery.
+To rehearse with a printer and a router that has no internet, use the [offline scanner test](android/README.md#test-on-a-router-without-internet). The Mac hosts the test API and QR sheet, and the sample guests appear in the local organizer desk.
+
+In **Station settings**, scan the event’s HTTPS address and scanner token from the Mac setup sheet. Enter this desk’s printer IPv4 address and port, and choose **40 × 30 mm** or **75 × 47 mm** for the labels loaded. The app supports Android 7+, a QR reader sending keystrokes followed by Enter, and a 203 dpi ZPL printer over raw TCP (default port 9100). The PDA needs connectivity to the event service to verify passes and local network access to its printer. See the [Android installation and operator guide](android/README.md) for the setup sheet, APK build, scanner profile and print recovery.
 
 ## Verification
 

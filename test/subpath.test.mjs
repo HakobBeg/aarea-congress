@@ -74,7 +74,7 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
     const html = await page.text();
     for (const [, attr] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
       const url = new URL(attr.replaceAll('&amp;', '&'), base + path);
-      if (url.origin !== origin || !/\.(?:css|js|png|woff2)$/.test(url.pathname)) continue;
+      if (url.origin !== origin || !/\.(?:css|m?js|png|webp|woff2)$/.test(url.pathname)) continue;
       assert.ok(url.pathname.startsWith('/congress/'), url.href);
       assert.equal((await fetch(url)).status, 200, url.href);
     }
@@ -89,7 +89,8 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
     title: 'Agent', kind: 'guest', invitedBy: 'Test host',
   };
   assert.equal((await request('api/register', form)).status, 202);
-  assert.ok(messages[0].html.includes('https://aarea.am/congress/api/calendar'));
+  assert.doesNotMatch(messages[0].html, /api\/calendar|cid:event-pass/);
+  assert.ok(messages[0].html.includes('Thank you for registering!'));
   const login = await request('api/admin/session', { password: config.adminPassword });
   assert.equal(login.status, 200);
   const cookie = login.headers.get('set-cookie');

@@ -1,42 +1,43 @@
 {
   "title": "AAREA Conference & Realtors’ Mega Party",
-  "titleHy": "AAREA համաժողով և ռիելտորական մեգա-փարթի",
-  "startsAt": "2026-12-17T19:00:00+04:00",
+  "titleHy": "AAREA համաժողով և ռիելթորական մեգա-փարթի",
+  "startsAt": "2026-12-22T19:00:00+04:00",
   "timeZone": "Asia/Yerevan",
   "calendarUid": "b98778a8-fc78-43ab-9faf-54d7153b5b46",
-  "calendarUpdatedAt": "2026-12-08T09:38:14Z",
-  "dateLabel": "Thursday, 17 December 2026 · 19:00 (Yerevan)",
-  "dateLabelHy": "Հինգշաբթի, 17 դեկտեմբերի 2026 · 19:00 (Երևանի ժամանակով)",
-  "venue": "O₂ Gardens Conference Hall, 2/8 Silikyan 13th Street, Yerevan",
-  "venueHy": "O₂ Gardens, կոնֆերանսների սրահ, Երևան, Սիլիկյան թաղամաս, 13-րդ փողոց, 2/8",
-  "venueName": "O₂ Gardens Conference Hall",
-  "venueNameHy": "O₂ Gardens, կոնֆերանսների սրահ",
-  "address": "2/8 Silikyan 13th Street, Yerevan",
-  "addressHy": "Երևան, Սիլիկյան թաղամաս, 13-րդ փողոց, 2/8",
-  "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=40.215913471472646%2C44.43566887669344",
-  "yandexDirectionsUrl": "https://yandex.com/maps/?rtext=~40.216144%2C44.437451",
-  "description": "The reception, networking and media Q&A begin at 19:00. The official program at 20:00 features Garegin Khumaryan, CEO. Networking and a DJ party follow.",
-  "descriptionHy": "Ժամը 19:00-ին կսկսվեն հյուրերի ընդունելությունը, ծանոթությունն ու լրատվամիջոցների հետ հարցուպատասխանը։ Ժամը 20:00-ին կմեկնարկի պաշտոնական ծրագիրը՝ գլխավոր գործադիր տնօրեն Գարեգին Խումարյանի մասնակցությամբ։ Այնուհետև նախատեսված են ազատ շփում և DJ երեկույթ։",
+  "calendarUpdatedAt": "2026-12-11T09:14:00Z",
+  "calendarRevision": 2,
+  "dateLabel": "Tuesday, 22 December 2026 · 19:00 (Yerevan)",
+  "dateLabelHy": "Երեքշաբթի, 22 դեկտեմբերի 2026 · 19:00 (Երևանի ժամանակով)",
+  "venueConfirmed": true,
+  "venue": "Dvin, 40 Paronyan Street, Yerevan",
+  "venueHy": "Դվին, Պարոնյան փողոց 40, Երևան",
+  "venueName": "Dvin",
+  "venueNameHy": "Դվին",
+  "address": "40 Paronyan Street, Yerevan",
+  "addressHy": "Պարոնյան փողոց 40, Երևան",
+  "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=Seven+Visions+Resort+and+Places+The+Dvin%2C+40+Paronyan+Street%2C+Yerevan%2C+Armenia",
+  "yandexDirectionsUrl": "https://yandex.com/maps/org/seven_visions_resort_and_places_the_dvin/188160876591/",
+  "description": "19:00 – Guest arrival, registration, networking and a welcome drink.\n20:00 – Conference opening, wrap-up speeches and panel discussions.\n21:30 – Realtors’ Mega Party.",
+  "descriptionHy": "19:00 – Հյուրերի ժամանում, գրանցում, նեթվորքինգ, «welcome drink»\n20:00 – Համաժողովի մեկնարկ, ամփոփիչ ելույթներ, պանելային քննարկումներ\n21:30 – Ռիելթորական Մեգա-Փարթի",
   "agenda": [
     {
       "time": "19:00",
-      "title": "Guest reception",
-      "titleHy": "Հյուրերի ընդունելություն",
-      "detail": "Networking and media Q&A",
-      "detailHy": "Ծանոթություն և հարցուպատասխան լրատվամիջոցների հետ"
+      "title": "Guest arrival and registration",
+      "titleHy": "Հյուրերի ժամանում, գրանցում",
+      "detail": "Networking and a welcome drink",
+      "detailHy": "Նեթվորքինգ, «welcome drink»"
     },
     {
       "time": "20:00",
-      "title": "Official program",
-      "titleHy": "Պաշտոնական ծրագիր",
-      "detail": "Garegin Khumaryan, CEO",
-      "detailHy": "Գարեգին Խումարյան, գլխավոր գործադիր տնօրեն"
+      "title": "Conference opening",
+      "titleHy": "Համաժողովի մեկնարկ",
+      "detail": "Wrap-up speeches and panel discussions",
+      "detailHy": "Ամփոփիչ ելույթներ, պանելային քննարկումներ"
     },
     {
-      "time": "Afterward",
-      "timeHy": "Այնուհետև",
-      "title": "Networking and DJ party",
-      "titleHy": "Ազատ շփում և DJ երեկույթ"
+      "time": "21:30",
+      "title": "Realtors’ Mega Party",
+      "titleHy": "Ռիելթորական Մեգա-Փարթի"
     }
   ]
 }

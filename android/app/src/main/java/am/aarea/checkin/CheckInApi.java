@@ -5,9 +5,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.MalformedURLException;
 import java.net.URL;
+import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
-import javax.net.ssl.HttpsURLConnection;
 
 final class CheckInApi {
     static final class Badge {
@@ -25,10 +26,12 @@ final class CheckInApi {
     static final class Result {
         final Badge badge;
         final boolean duplicate;
+        final String checkedInAt;
 
-        Result(Badge badge, boolean duplicate) {
+        Result(Badge badge, boolean duplicate, String checkedInAt) {
             this.badge = badge;
             this.duplicate = duplicate;
+            this.checkedInAt = checkedInAt;
         }
     }
 
@@ -36,8 +39,12 @@ final class CheckInApi {
         Denied(String message) { super(message); }
     }
 
-    static Result check(String origin, String key, String token, String requestId) throws Exception {
-        HttpsURLConnection api = (HttpsURLConnection) new URL(origin + "/api/check-in").openConnection();
+    static URL checkInUrl(String eventAddress) throws MalformedURLException {
+        return new URL(Station.normalizeEventAddress(eventAddress) + "/api/check-in");
+    }
+
+    static Result check(String eventAddress, String key, String token, String requestId) throws Exception {
+        HttpURLConnection api = (HttpURLConnection) checkInUrl(eventAddress).openConnection();
         try {
             api.setConnectTimeout(8000);
             api.setReadTimeout(10000);
@@ -53,7 +60,7 @@ final class CheckInApi {
             api.setFixedLengthStreamingMode(payload.length);
             try (OutputStream out = api.getOutputStream()) { out.write(payload); }
             int code = api.getResponseCode();
-            if (code == 401 || code == 403) throw new Denied("Scanner access denied. Check the event address and station key in Settings.");
+            if (code == 401 || code == 403) throw new Denied("Scanner access denied. Check the event address and scanner token in Station settings.");
             if (code == 400 || code == 404 || code == 410) throw new Denied("This is not a valid approved pass for this event.");
             if (code != 200) throw new IOException("Unexpected check-in response " + code);
             ByteArrayOutputStream data = new ByteArrayOutputStream();
@@ -71,7 +78,7 @@ final class CheckInApi {
             JSONObject person = result.getJSONObject("attendee");
             Badge badge = new Badge(person.getString("firstName") + " " + person.getString("lastName"),
                 person.getString("company"), person.getString("title"));
-            return new Result(badge, status.equals("already_checked_in"));
+            return new Result(badge, status.equals("already_checked_in"), result.optString("checkedInAt", ""));
         } finally {
             api.disconnect();
         }

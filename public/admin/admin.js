@@ -1,4 +1,5 @@
 import { appPath } from '../app-path.js';
+import { arrivalTime, attendanceCsv } from './attendance.mjs';
 
 const byId = id => document.getElementById(id);
 const guestList = byId('guests');
@@ -98,8 +99,22 @@ function renderRow(person) {
   const info = element('div', '', 'guest-info');
   info.append(element('h3', person.firstName + ' ' + person.lastName), element('p', person.email), element('p', person.company + ' · ' + person.title, 'meta'));
   const review = element('div');
-  const status = person.checkedInAt ? 'Checked in' : statuses[person.status];
-  review.append(element('span', status, 'status ' + (person.checkedInAt ? 'checked' : person.status)));
+  const statusLine = element('div', '', 'guest-statuses');
+  statusLine.append(element('span', statuses[person.status], 'status ' + person.status));
+  statusLine.append(person.checkedInAt
+    ? element('span', 'Checked in', 'attendance checked')
+    : element('span', 'Not checked in', 'attendance unchecked'));
+  review.append(statusLine);
+  if (person.checkedInAt) {
+    const arrival = arrivalTime(person.checkedInAt);
+    const line = element('p', '', 'meta');
+    if (arrival) {
+      const time = element('time', arrival.label);
+      time.dateTime = arrival.utc;
+      line.append('First check-in · ', time);
+    } else line.textContent = 'Arrival time unavailable';
+    review.append(line);
+  }
   review.append(element('p', person.kind === 'guest' ? 'Guest · Invited by ' + person.invitedBy : 'Member', 'meta'));
   const type = activeEmail(person);
   for (const key of [type, 'reminder']) {
@@ -200,7 +215,7 @@ async function decide(id, action, retryType) {
 
 byId('remind-all').addEventListener('click', () => {
   const count = rows.filter(newReminder).length;
-  byId('reminder-detail').textContent = 'Send the schedule, directions and personal QR pass to ' + count + ' approved ' +
+  byId('reminder-detail').textContent = 'Send the schedule and personal QR pass to ' + count + ' approved ' +
     (count === 1 ? 'guest who has' : 'guests who have') + ' yet to check in or receive a reminder. This includes everyone eligible in the guest list.';
   byId('reminder-dialog').returnValue = '';
   byId('reminder-dialog').showModal();
@@ -271,6 +286,27 @@ byId('decline-dialog').addEventListener('close', () => {
   declineId = null;
 });
 byId('refresh').addEventListener('click', load);
+byId('export-attendance').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const { registrations } = await request('registrations');
+    if (byId('desk').hidden) return;
+    const file = new Blob(['\uFEFF', attendanceCsv(registrations)], { type: 'text/csv;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = 'aarea-attendance.csv';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  } catch (error) {
+    if (error.status === 401) showPanel(false);
+    message(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
 byId('reconnect').addEventListener('click', load);
 byId('filter').addEventListener('change', render);
 byId('search').addEventListener('input', render);

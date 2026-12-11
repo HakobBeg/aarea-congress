@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env.local server.mjs",
     "dev": "node --env-file-if-exists=.env.local dev.mjs",
+    "lan-test": "node android/lan-test.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "engines": {
