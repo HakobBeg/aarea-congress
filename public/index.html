@@ -47,19 +47,11 @@
   <main>
     <div class="shell event-layout">
     <section class="invitation" aria-labelledby="event-title">
-      <img class="invitation-collage" src="./brand/congress-evening.webp" alt="" width="1320" height="440" fetchpriority="high">
-      <div class="invitation-inner">
+      <img id="invitation-artwork" class="invitation-artwork" src="./brand/congress-invitation-en.png" alt="" width="1327" height="724" fetchpriority="high">
+      <div class="visually-hidden">
         <h1 id="event-title">AAREA Conference &amp; Realtors’ Mega Party</h1>
-        <div class="event-facts">
-          <div id="event-date" class="event-fact" hidden>
-            <svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>
-            <div><strong data-event-value></strong><strong id="compact-date"></strong><span class="fact-detail" id="event-time"></span></div>
-          </div>
-          <div id="event-venue" class="event-fact" hidden>
-            <svg class="icon" aria-hidden="true"><use href="#map-pin"/></svg>
-            <div><strong id="venue-label"></strong><div class="venue-maps"><a id="google-map" hidden>Google Maps</a><a id="yandex-map" hidden>Yandex Maps</a></div></div>
-          </div>
-        </div>
+        <p id="event-date" hidden><span data-event-value></span> <span id="event-time"></span><span id="compact-date" aria-hidden="true"></span></p>
+        <p id="event-venue" hidden><span id="venue-label"></span></p>
       </div>
     </section>
     <section id="registration" class="registration-panel" aria-labelledby="registration-heading" tabindex="-1">
@@ -148,6 +140,9 @@
         <ol class="agenda" id="agenda"></ol>
         <p id="event-description" hidden></p>
       </div>
+      <nav id="venue-maps" class="venue-maps" aria-label="Venue directions" data-aria="directions" hidden>
+        <a id="google-map" hidden>Google Maps</a><a id="yandex-map" hidden>Yandex Maps</a>
+      </nav>
       <div class="host">
         <img class="host-mark" src="./brand/mark.png" alt="" width="42" height="42">
         <div><p class="meta-label" data-text="host">Organizer</p><p class="host-name" data-text="hostName">Armenian Association of Real Estate Agencies</p></div>
@@ -157,10 +152,11 @@
     <section class="sponsors" aria-labelledby="sponsor-heading">
       <h2 id="sponsor-heading" data-text="strategicPartners">Strategic partners</h2>
       <ul class="sponsor-logos">
-        <li><img src="./brand/sponsors/red-invest-group.webp" alt="Red Invest Group" width="450" height="231"></li>
-        <li><img src="./brand/sponsors/silver-rea.webp" alt="Silver REA" width="320" height="320"></li>
-        <li><img src="./brand/sponsors/banali.webp" alt="banali" width="512" height="137"></li>
         <li><img src="./brand/sponsors/alex-r.webp" alt="ALEX-R" width="168" height="150"></li>
+        <li class="sponsor-argo"><img src="./brand/sponsors/argo.png" alt="ARGO Realty Company" width="1600" height="1600"></li>
+        <li><img src="./brand/sponsors/banali.png" alt="Banali" width="365" height="181"></li>
+        <li><img src="./brand/sponsors/red-invest-group.webp" alt="Red Invest Group" width="450" height="231"></li>
+        <li><img src="./brand/sponsors/silver-rea.png" alt="Silver REA" width="494" height="279"></li>
       </ul>
     </section>
     </div>

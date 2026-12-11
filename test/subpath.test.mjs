@@ -73,6 +73,15 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
     assert.equal(page.status, 200);
     assert.equal(page.headers.get('cache-control'), 'no-store');
     const html = await page.text();
+    if (path === '') {
+      assert.match(html, /alt="ARGO Realty Company"/);
+      const sponsors = html.match(/<ul class="sponsor-logos">([\s\S]*?)<\/ul>/)[1];
+      assert.deepEqual([...sponsors.matchAll(/alt="([^"]+)"/g)].map(match => match[1]), [
+        'ALEX-R', 'ARGO Realty Company', 'Banali', 'Red Invest Group', 'Silver REA',
+      ]);
+      assert.match(html, /id="invitation-artwork"[^>]+congress-invitation-en\.png/);
+      assert.doesNotMatch(html, /class="invitation-collage"|class="invitation-inner"/);
+    }
     for (const [, attr] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
       const url = new URL(attr.replaceAll('&amp;', '&'), base + path);
       if (url.origin !== origin || !/\.(?:css|m?js|png|webp|woff2)$/.test(url.pathname)) continue;
@@ -85,6 +94,17 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
         assert.ok((await asset.text()).includes('./registration-receipt.mjs?v=' + url.searchParams.get('v')));
       }
     }
+  }
+  for (const [path, width, height] of [
+    ['brand/congress-invitation-en.png', 1327, 724], ['brand/congress-invitation-hy.png', 1240, 800],
+    ['brand/sponsors/banali.png', 365, 181], ['brand/sponsors/silver-rea.png', 494, 279],
+  ]) {
+    const artwork = await request(path);
+    assert.equal(artwork.status, 200);
+    assert.equal(artwork.headers.get('content-type'), 'image/png');
+    const bytes = Buffer.from(await artwork.arrayBuffer());
+    assert.equal(bytes.readUInt32BE(16), width);
+    assert.equal(bytes.readUInt32BE(20), height);
   }
   const adminRedirect = await fetch(base + 'admin?filter=pending', { redirect: 'manual' });
   assert.equal(adminRedirect.headers.get('location'), '/congress/admin/?filter=pending');

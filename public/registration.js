@@ -12,6 +12,7 @@ const copy = {
     showProgram: "Program",
     close: "Close",
     localTime: "Yerevan time",
+    directions: "Venue directions",
     host: "Organizer",
     strategicPartners: "Strategic partners",
     hostName: "Armenian Association of Real Estate Agencies",
@@ -47,6 +48,7 @@ const copy = {
     showProgram: "Ծրագիր",
     close: "Փակել",
     localTime: "Երևանի ժամանակով",
+    directions: "Ինչպես հասնել",
     host: "Կազմակերպիչ",
     strategicPartners: "Ռազմավարական գործընկերներ",
     hostName: "Հայաստանի անշարժ գույքի գործակալությունների ասոցիացիա",
@@ -81,6 +83,11 @@ const errorBox = document.querySelector("#form-error");
 const inviteField = document.querySelector("#invite-field");
 const submitButton = form.querySelector("button[type=submit]");
 const eventTitle = document.querySelector("#event-title");
+// Use the client's complete artwork, including its typography and event facts.
+const invitationArtworks = {
+  en: { path: "brand/congress-invitation-en.png", width: 1327, height: 724 },
+  hy: { path: "brand/congress-invitation-hy.png", width: 1240, height: 800 },
+};
 let eventDetails = { title: eventTitle.textContent };
 let submitting = false;
 let activeError = "";
@@ -176,13 +183,7 @@ function updateAgenda() {
 
 function updateEvent() {
   const title = localized("title");
-  eventTitle.replaceChildren(...title.split(/(\S+-\S+)/).map((part, index) => {
-    if (index % 2 === 0) return part;
-    const word = document.createElement("span");
-    word.className = "title-word";
-    word.textContent = part;
-    return word;
-  }));
+  eventTitle.textContent = title;
   document.title = title + " · " + copy[language].heading;
   updateDate();
   const venueLabel = eventDetails.venueConfirmed ? localized("venue") : "";
@@ -190,10 +191,11 @@ function updateEvent() {
   document.querySelector("#venue-label").textContent = venueLabel;
   for (const [id, url] of [["google-map", eventDetails.directionsUrl], ["yandex-map", eventDetails.yandexDirectionsUrl]]) {
     const link = document.getElementById(id);
-    link.hidden = !url?.startsWith("https://");
+    link.hidden = !venueLabel || !url?.startsWith("https://");
     if (link.hidden) link.removeAttribute("href");
     else link.href = url;
   }
+  document.querySelector("#venue-maps").hidden = !document.querySelector("#venue-maps a:not([hidden])");
   updateAgenda();
 }
 
@@ -219,6 +221,11 @@ function updateLanguage() {
   document.querySelector("#pending-calendar").href = appPath("api/calendar") + "?lang=" + language + "&tentative=1";
   logo.src = assetPath("brand/logo-" + language + ".png");
   logo.alt = strings.hostName;
+  const artwork = invitationArtworks[language];
+  const invitation = document.querySelector("#invitation-artwork");
+  invitation.width = artwork.width;
+  invitation.height = artwork.height;
+  invitation.src = assetPath(artwork.path);
   if (submitting) submitButton.querySelector("span").textContent = strings.sending;
   for (const input of form.querySelectorAll('input[aria-invalid="true"]')) updateFieldError(input);
   showError(activeError);
