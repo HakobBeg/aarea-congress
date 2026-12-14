@@ -103,7 +103,7 @@ test('SMTP retries after rescheduling retain the pass and sender while updating 
   assert.doesNotMatch(updated.text, /17 December/);
 });
 
-test('the actual SMTP approval message embeds the revised JPEG and a scannable QR', async () => {
+test('the actual SMTP approval message embeds the dress-code photo, partner logos and a scannable QR', async () => {
   const eventUrl = new URL('../public/event.json', import.meta.url);
   const event = JSON.parse(await readFile(eventUrl, 'utf8'));
   const config = {
@@ -116,6 +116,7 @@ test('the actual SMTP approval message embeds the revised JPEG and a scannable Q
     email_event: JSON.stringify({ ...event, version: 3, publicBaseUrl: 'https://aarea.am/congress/' }),
   };
   const sink = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' });
+  const partners = ['alex-r', 'argo', 'banali', 'red-invest-group', 'silver-rea'];
   let raw;
   const send = (payload, conf, key) => sendSmtpMessage(payload, conf, key, () => ({
     sendMail: async options => {
@@ -124,6 +125,8 @@ test('the actual SMTP approval message embeds the revised JPEG and a scannable Q
       const photoAt = html.indexOf('src="cid:business-evening"');
       assert.ok(detailsAt >= 0 && detailsAt < photoAt && photoAt < html.indexOf('Add to calendar'));
       assert.match(html, /src="cid:event-pass"/);
+      assert.match(html, /src="cid:event-pass"[\s\S]*Strategic partners[\s\S]*class="parallel-hy"/);
+      assert.deepEqual([...html.matchAll(/src="cid:partner-([^"]+)\.png"/g)].map(match => match[1]), partners);
       assert.ok(text.includes('“Business Evening” Dress Code'));
       raw = (await sink.sendMail(options)).message.toString('utf8');
       return { accepted: [row.email], rejected: [] };
@@ -144,6 +147,11 @@ test('the actual SMTP approval message embeds the revised JPEG and a scannable Q
   };
   assert.deepEqual(inline('business-evening', 'image/jpeg'),
     await readFile(new URL('../public/brand/business-evening.jpg', import.meta.url)));
+  for (const partner of partners) {
+    const filename = `partner-${partner}.png`;
+    assert.deepEqual(inline(filename, 'image/png'),
+      await readFile(new URL(`../public/brand/email-icons/${filename}`, import.meta.url)));
+  }
   const qr = PNG.sync.read(inline('event-pass', 'image/png'));
   assert.equal(jsQR(new Uint8ClampedArray(qr.data), qr.width, qr.height)?.data, row.pass_token);
   assert.match(raw, /Content-Type: text\/calendar/);

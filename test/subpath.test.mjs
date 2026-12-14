@@ -148,6 +148,14 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
   assert.ok(preview.html.includes('/congress/api/calendar'));
   assert.ok(preview.html.includes('src="/congress/brand/business-evening.jpg"'));
   assert.doesNotMatch(preview.html, /cid:business-evening/);
+  const reminder = await (await request('api/email-preview?type=reminder')).json();
+  for (const partner of ['alex-r', 'argo', 'banali', 'red-invest-group', 'silver-rea']) {
+    const path = `brand/email-icons/partner-${partner}.png`;
+    for (const template of [preview, reminder]) assert.ok(template.html.includes(`src="/congress/${path}"`));
+    const logo = await request(path);
+    assert.equal(logo.status, 200);
+    assert.equal(logo.headers.get('content-type'), 'image/png');
+  }
   const dressCodePhoto = await request('brand/business-evening.jpg');
   assert.equal(dressCodePhoto.status, 200);
   assert.equal(dressCodePhoto.headers.get('content-type'), 'image/jpeg');
