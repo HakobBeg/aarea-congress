@@ -146,6 +146,13 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
   const preview = await (await request('api/email-preview?type=approved')).json();
   assert.ok(preview.html.includes('/congress/brand/logo-en.png'));
   assert.ok(preview.html.includes('/congress/api/calendar'));
+  assert.ok(preview.html.includes('src="/congress/brand/business-evening.jpg"'));
+  assert.doesNotMatch(preview.html, /cid:business-evening/);
+  const dressCodePhoto = await request('brand/business-evening.jpg');
+  assert.equal(dressCodePhoto.status, 200);
+  assert.equal(dressCodePhoto.headers.get('content-type'), 'image/jpeg');
+  assert.deepEqual(Buffer.from(await dressCodePhoto.arrayBuffer()),
+    await readFile(new URL('../public/brand/business-evening.jpg', import.meta.url)));
   const logout = await request('api/admin/session', undefined, staff, 'DELETE');
   assert.match(logout.headers.get('set-cookie'), /Path=\/congress\/api\/admin;.*Max-Age=0/);
 });

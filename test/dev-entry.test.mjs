@@ -26,6 +26,7 @@ test('launching the dev entry from another directory still approves using the pr
     cp(join(root, 'public/event.json'), join(fixture, 'public/event.json')),
     cp(join(root, 'public/registration-receipt.mjs'), join(fixture, 'public/registration-receipt.mjs')),
     cp(join(root, 'public/brand/logo-en.png'), join(fixture, 'public/brand/logo-en.png')),
+    cp(join(root, 'public/brand/business-evening.jpg'), join(fixture, 'public/brand/business-evening.jpg')),
     cp(join(root, 'public/brand/email-icons'), join(fixture, 'public/brand/email-icons'), { recursive: true }),
     symlink(join(root, 'node_modules'), join(fixture, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
   ]);
@@ -54,6 +55,10 @@ test('launching the dev entry from another directory still approves using the pr
   assert.equal(approvedPreview.status, 200);
   const {html} = await approvedPreview.json();
   assert.match(html, /Google Calendar/);
+  assert.ok(html.includes('src="/brand/business-evening.jpg"'));
+  const dressCodePhoto = await fetch(base + '/brand/business-evening.jpg');
+  assert.equal(dressCodePhoto.status, 200);
+  assert.equal(dressCodePhoto.headers.get('content-type'), 'image/jpeg');
   for (const icon of ['google-calendar.png', 'apple-calendar.png', 'outlook.png', 'google-maps.png', 'yandex-maps.png']) {
     const path = '/brand/email-icons/' + icon;
     assert.ok(html.includes(`src="${path}"`));

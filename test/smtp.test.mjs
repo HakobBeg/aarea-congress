@@ -6,6 +6,9 @@ import { deliver, sendInvitation } from '../lib/invitations.mjs';
 import { openStore } from '../lib/store.mjs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import nodemailer from 'nodemailer';
+import { PNG } from 'pngjs';
+import jsQR from 'jsqr';
 
 test('production accepts the existing AAREA SMTP configuration without a Resend key', () => {
   const env = {
@@ -98,4 +101,50 @@ test('SMTP retries after rescheduling retain the pass and sender while updating 
   assert.ok(updated.text.includes(current.venue));
   assert.ok(updated.html.includes('https://aarea.am/congress/api/calendar'));
   assert.doesNotMatch(updated.text, /17 December/);
+});
+
+test('the actual SMTP approval message embeds the revised JPEG and a scannable QR', async () => {
+  const eventUrl = new URL('../public/event.json', import.meta.url);
+  const event = JSON.parse(await readFile(eventUrl, 'utf8'));
+  const config = {
+    emailTransport: 'smtp', emailFrom: 'events@example.test', eventFile: fileURLToPath(eventUrl),
+    smtp: { host: 'smtp.example.test', port: 587, user: 'test', pass: 'unused' },
+  };
+  const row = {
+    id: 'approval-mime-test', email: 'attendee@example.test', first_name: 'Test', last_name: 'Guest',
+    message_type: 'approved', pass_token: 'aarea1.approval-mime-test-pass',
+    email_event: JSON.stringify({ ...event, version: 3, publicBaseUrl: 'https://aarea.am/congress/' }),
+  };
+  const sink = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' });
+  let raw;
+  const send = (payload, conf, key) => sendSmtpMessage(payload, conf, key, () => ({
+    sendMail: async options => {
+      const { html, text } = options;
+      const detailsAt = html.indexOf('Event details');
+      const photoAt = html.indexOf('src="cid:business-evening"');
+      assert.ok(detailsAt >= 0 && detailsAt < photoAt && photoAt < html.indexOf('Add to calendar'));
+      assert.match(html, /src="cid:event-pass"/);
+      assert.ok(text.includes('“Business Evening” Dress Code'));
+      raw = (await sink.sendMail(options)).message.toString('utf8');
+      return { accepted: [row.email], rejected: [] };
+    },
+  }));
+  assert.equal(await sendInvitation(row, config, () => { throw Error('Unexpected HTTP delivery'); }, send), 'sent');
+  assert.match(raw, /Content-Type: multipart\/related/i);
+  const parts = raw.split(/\r\n--[^\r\n]+\r\n/);
+  const inline = (id, mime) => {
+    const part = parts.find(value => value.includes(`Content-ID: <${id}>`));
+    assert.ok(part, `missing inline ${id}`);
+    const split = part.indexOf('\r\n\r\n');
+    assert.ok(split > 0);
+    const headers = part.slice(0, split);
+    assert.ok(headers.includes(`Content-Type: ${mime}`));
+    assert.match(headers, /Content-Disposition: inline/i);
+    return Buffer.from(part.slice(split + 4), 'base64');
+  };
+  assert.deepEqual(inline('business-evening', 'image/jpeg'),
+    await readFile(new URL('../public/brand/business-evening.jpg', import.meta.url)));
+  const qr = PNG.sync.read(inline('event-pass', 'image/png'));
+  assert.equal(jsQR(new Uint8ClampedArray(qr.data), qr.width, qr.height)?.data, row.pass_token);
+  assert.match(raw, /Content-Type: text\/calendar/);
 });
