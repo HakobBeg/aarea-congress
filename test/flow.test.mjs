@@ -180,6 +180,18 @@ for (const [engine, databaseUrl] of engines) {
         assert.ok(html.includes(event.venueHy) && text.includes(event.venue));
       }
       assert.equal(attachments.some(item => item.filename.endsWith('-maps.png')), type === 'approved' || type === 'reminder');
+      for (const heading of ['Դրես կոդը՝ «բիզնես-երեկոյան»', '“Business Evening” Dress Code']) {
+        assert.equal(html.includes(heading), type === 'approved');
+        assert.equal(text.includes(heading), type === 'approved');
+      }
+      const photo = attachments.find(item => item.content_id === 'business-evening');
+      assert.equal(html.includes('src="cid:business-evening"'), type === 'approved');
+      assert.equal(Boolean(photo), type === 'approved');
+      if (photo) {
+        assert.equal(photo.content_type, 'image/jpeg');
+        assert.deepEqual(Buffer.from(photo.content, 'base64'),
+          await readFile(new URL('../public/brand/business-evening.jpg', import.meta.url)));
+      }
     }
     for (const type of ['approved', 'reminder']) {
       const {html, text, attachments} = sent(type)[0].payload;
