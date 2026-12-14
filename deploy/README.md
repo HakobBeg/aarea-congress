@@ -1,6 +1,6 @@
 # AAREA congress hosting
 
-This checkout includes areg06/aarea through commit `44318cb` (December 11, 2026).
+This checkout includes areg06/aarea through commit `6aa6d1b` (December 14, 2026).
 It retains the upstream registration, organizer review, email and QR check-in workflows.
 The self-hosted entry point serves those pages and APIs under `/congress`.
 

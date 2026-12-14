@@ -81,6 +81,8 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
       ]);
       assert.match(html, /id="invitation-artwork"[^>]+congress-invitation-en\.png/);
       assert.doesNotMatch(html, /class="invitation-collage"|class="invitation-inner"/);
+      assert.match(html, /class="sponsors"[\s\S]*?<aside id="programme"/);
+      assert.doesNotMatch(html, /id="show-program"|id="program-dialog"/);
     }
     for (const [, attr] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
       const url = new URL(attr.replaceAll('&amp;', '&'), base + path);
@@ -98,6 +100,7 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
   for (const [path, width, height] of [
     ['brand/congress-invitation-en.png', 1327, 724], ['brand/congress-invitation-hy.png', 1240, 800],
     ['brand/sponsors/banali.png', 365, 181], ['brand/sponsors/silver-rea.png', 494, 279],
+    ['brand/sponsors/argo.png', 1010, 1280],
   ]) {
     const artwork = await request(path);
     assert.equal(artwork.status, 200);

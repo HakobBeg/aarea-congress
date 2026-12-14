@@ -9,8 +9,6 @@ const copy = {
     skip: "Skip to registration",
     language: "Language",
     programme: "The evening",
-    showProgram: "Program",
-    close: "Close",
     localTime: "Yerevan time",
     directions: "Venue directions",
     host: "Organizer",
@@ -45,8 +43,6 @@ const copy = {
     skip: "Անցնել գրանցմանը",
     language: "Լեզու",
     programme: "Երեկոյի ծրագիր",
-    showProgram: "Ծրագիր",
-    close: "Փակել",
     localTime: "Երևանի ժամանակով",
     directions: "Ինչպես հասնել",
     host: "Կազմակերպիչ",
@@ -101,18 +97,6 @@ function initialLanguage() {
 }
 
 let language = initialLanguage();
-
-const compactLayout = window.matchMedia("(max-width: 760px)");
-const programDialog = document.querySelector("#program-dialog");
-const programToggle = document.querySelector("#show-program");
-function placeProgram() {
-  if (programDialog.open) programDialog.close();
-  const slot = compactLayout.matches ? "#program-content" : "#programme-home";
-  document.querySelector(slot).append(document.querySelector("#programme"));
-}
-placeProgram();
-compactLayout.addEventListener("change", placeProgram);
-programToggle.addEventListener("click", () => programDialog.showModal());
 
 function localized(field, record = eventDetails) {
   return (language === "hy" && record[field + "Hy"]) || record[field] || "";
