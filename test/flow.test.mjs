@@ -99,7 +99,7 @@ for (const [engine, databaseUrl] of engines) {
     assert.equal(receipt.text, receiptParagraphs.join('\n\n'));
     for (const paragraph of receiptParagraphs) assert.ok(receipt.html.includes(paragraph));
     assert.deepEqual(receipt.attachments.map(item => item.content_id), ['association-mark']);
-    assert.doesNotMatch(receipt.html, /cid:event-pass/);
+    assert.doesNotMatch(receipt.html, /cid:event-pass|cid:partner-/);
     assert.equal((await call('admin/decision', {id, action:'remind'}, staff)).status, 409);
     assert.equal((await call('check-in', { token: id }, auth)).status, 404);
     assert.equal((await call('admin/decision', { id, action: 'approve' }, { ...staff, Origin: 'https://outside.example' })).status, 403);
@@ -173,7 +173,7 @@ for (const [engine, databaseUrl] of engines) {
     assert.deepEqual(sent('declined')[0], sent('declined')[1]);
     assert.deepEqual(sent('declined')[0].payload.attachments.map(a => a.content_id), ['association-mark']);
     const declined = sent('declined')[0].payload;
-    assert.doesNotMatch(declined.html, /cid:event-pass|calendar\.google\.com|\/api\/calendar/);
+    assert.doesNotMatch(declined.html, /cid:event-pass|cid:partner-|calendar\.google\.com|\/api\/calendar/);
     for (const type of ['registered', 'approved', 'reminder', 'declined']) {
       const {html, text, attachments} = sent(type)[0].payload;
       if (type !== 'registered') {
@@ -195,6 +195,24 @@ for (const [engine, databaseUrl] of engines) {
     }
     for (const type of ['approved', 'reminder']) {
       const {html, text, attachments} = sent(type)[0].payload;
+      const partners = [
+        ['ALEX-R', 'partner-alex-r.png'], ['ARGO Realty Company', 'partner-argo.png'],
+        ['Banali', 'partner-banali.png'], ['Red Invest Group', 'partner-red-invest-group.png'],
+        ['Silver REA', 'partner-silver-rea.png']
+      ];
+      const instructions = html.indexOf('Show this QR code at the entrance');
+      const greeting = html.indexOf('class="parallel-hy"');
+      assert.ok(instructions > html.indexOf('src="cid:event-pass"') && greeting > instructions);
+      const strip = html.slice(instructions, greeting);
+      const logos = [...strip.matchAll(/<img\b[^>]*\bsrc="cid:(partner-[^"]+)"[^>]*>/g)];
+      assert.deepEqual(logos.map(([, cid]) => cid), partners.map(([, filename]) => filename));
+      for (const [i, [name, filename]] of partners.entries()) {
+        assert.ok(logos[i][0].includes(`alt="${name}"`));
+        const image = attachments.find(item => item.content_id === filename);
+        assert.equal(image?.content_type, 'image/png');
+        assert.deepEqual(Buffer.from(image.content, 'base64'),
+          await readFile(new URL('../public/brand/email-icons/' + filename, import.meta.url)));
+      }
       const fileUrl = config.publicOrigin + '/api/calendar?lang=en';
       const imported = calendar(sent(type)[0].payload).replaceAll('\r\n ', '');
       assert.ok(imported.includes('LOCATION:Dvin\\, 40 Paronyan Street\\, Yerevan'));
