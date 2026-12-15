@@ -17,6 +17,7 @@ test('launching the dev entry from another directory still approves using the pr
     cp(join(root, 'lib'), join(fixture, 'lib'), { recursive: true }),
     cp(join(root, 'public/event.json'), join(fixture, 'public/event.json')),
     cp(join(root, 'public/registration-receipt.mjs'), join(fixture, 'public/registration-receipt.mjs')),
+    cp(join(root, 'public/registration-script.mjs'), join(fixture, 'public/registration-script.mjs')),
     cp(join(root, 'public/brand/logo-en.png'), join(fixture, 'public/brand/logo-en.png')),
     cp(join(root, 'public/brand/business-evening.jpg'), join(fixture, 'public/brand/business-evening.jpg')),
     cp(join(root, 'public/brand/email-icons'), join(fixture, 'public/brand/email-icons'), { recursive: true }),
@@ -73,8 +74,8 @@ test('launching the dev entry from another directory still approves using the pr
   assert.equal(calendar.status, 200);
   const calendarText = await calendar.text();
   assert.match(calendarText, /STATUS:TENTATIVE/);
-  assert.match(calendarText, /\r\nLOCATION:Դվին/);
-  const request = await call('register', { firstName: 'Անի', lastName: 'Սահակյան', email: 'entry@example.test', company: 'AAREA', title: 'Director', kind: 'member' });
+  assert.match(calendarText, /\r\nLOCATION:Դվին Սթեյջ/);
+  const request = await call('register', { firstName: 'Ani', lastName: 'Sahakyan', email: 'entry@example.test', company: 'AAREA', title: 'Director', kind: 'member' });
   assert.equal(request.status, 202);
   const auth = await call('admin/session', { password: 'dev-entry-test' });
   const cookie = auth.headers.get('set-cookie').split(';')[0];

@@ -9,8 +9,8 @@
   <link rel="icon" href="./brand/mark.png?v=a80ca333814f8fd7">
   <link rel="preload" href="./fonts/noto-sans-latin.woff2?v=a80ca333814f8fd7" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./brand-type.css?v=a80ca333814f8fd7">
-  <link rel="stylesheet" href="./registration.css?v=e9c70eca53693d75">
-  <script type="module" src="./registration.js?v=031c6bfd876236e6"></script>
+  <link rel="stylesheet" href="./registration.css?v=48465549df87657d">
+  <script type="module" src="./registration.js?v=2419b40f43f5d23a"></script>
 </head>
 <body>
   <svg class="definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -44,7 +44,7 @@
   <main>
     <div class="shell event-layout">
     <section class="invitation" aria-labelledby="event-title">
-      <img id="invitation-artwork" class="invitation-artwork" src="./brand/congress-invitation-en.png?v=a80ca333814f8fd7" alt="" width="1327" height="724" fetchpriority="high">
+      <img id="invitation-artwork" class="invitation-artwork" src="./brand/congress-invitation-en.png?v=75d66db07cbf95c5" alt="" width="1327" height="724" fetchpriority="high">
       <div class="visually-hidden">
         <h1 id="event-title">AAREA Conference &amp; Realtors’ Mega Party</h1>
         <p id="event-date" hidden><span data-event-value></span> <span id="event-time"></span><span id="compact-date" aria-hidden="true"></span></p>
@@ -58,6 +58,7 @@
         </header>
         <noscript>Enable JavaScript in your browser to submit your registration.</noscript>
         <form id="request-form" method="post" action="./api/register">
+          <p id="latin-hint" role="alert" hidden></p>
           <div class="field-grid">
             <div class="entry-row entry-pair">
               <label class="entry has-icon">
@@ -89,6 +90,15 @@
               </label>
             </div>
           </div>
+          <section class="sticker-preview" aria-labelledby="sticker-heading">
+            <div class="sticker-header">
+              <h3 id="sticker-heading" data-text="stickerHeading">Sticker preview</h3>
+              <span data-text="stickerSize">75 × 47 mm · Sample QR</span>
+            </div>
+            <div class="sticker-surface">
+              <canvas id="sticker" width="600" height="376" role="img" aria-label="Sticker preview"></canvas>
+            </div>
+          </section>
           <fieldset class="attendance">
             <legend data-text="attendance">I’m attending as</legend>
             <div class="choices">
