@@ -4,6 +4,8 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { PNG } from 'pngjs';
+import jsQR from 'jsqr';
 import { createApi } from '../lib/api.mjs';
 import { openStore } from '../lib/store.mjs';
 import { loadConfig, sessionCookie } from '../lib/security.mjs';
@@ -83,6 +85,7 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
       assert.doesNotMatch(html, /class="invitation-collage"|class="invitation-inner"/);
       assert.match(html, /class="sponsors"[\s\S]*?<aside id="programme"/);
       assert.doesNotMatch(html, /id="show-program"|id="program-dialog"/);
+      assert.match(html, /<canvas id="sticker"/);
     }
     for (const [, attr] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
       const url = new URL(attr.replaceAll('&amp;', '&'), base + path);
@@ -93,7 +96,15 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
       assert.equal(asset.status, 200, url.href);
       assert.equal(asset.headers.get('cache-control'), 'public, max-age=31536000, immutable', url.href);
       if (url.pathname.endsWith('registration.js')) {
-        assert.ok((await asset.text()).includes('./registration-receipt.mjs?v=' + url.searchParams.get('v')));
+        const source = await asset.text();
+        for (const file of ['registration-receipt.mjs', 'registration-script.mjs', 'sticker-preview.js']) {
+          const module = `${file}?v=${url.searchParams.get('v')}`;
+          assert.ok(source.includes('./' + module));
+          const dependency = await request(module);
+          assert.equal(dependency.status, 200);
+          assert.equal(dependency.headers.get('content-type'), 'text/javascript');
+          assert.equal(dependency.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+        }
       }
     }
   }
@@ -135,6 +146,13 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
   assert.ok(messages[1].html.includes('https://aarea.am/congress/api/calendar'));
   const row = await store.byId(registrations[0].id);
   const scanner = { authorization: 'Bearer ' + config.scannerToken };
+  const sample = await request('brand/sticker-sample-qr.png');
+  assert.equal(sample.status, 200);
+  assert.equal(sample.headers.get('content-type'), 'image/png');
+  const sampleImage = PNG.sync.read(Buffer.from(await sample.arrayBuffer()));
+  const sampleCode = jsQR(new Uint8ClampedArray(sampleImage.data), sampleImage.width, sampleImage.height)?.data;
+  assert.equal(sampleCode, 'AAREA sticker preview: sample attendee identifier');
+  assert.equal((await request('api/check-in', { token: sampleCode }, scanner)).status, 404);
   assert.equal((await request('api/check-in', { token: row.pass_token })).status, 401);
   const scan = await request('api/check-in', { token: row.pass_token, requestId: randomUUID() }, scanner);
   assert.equal((await scan.json()).status, 'checked_in');

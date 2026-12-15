@@ -4,21 +4,21 @@
   "startsAt": "2026-12-22T19:00:00+04:00",
   "timeZone": "Asia/Yerevan",
   "calendarUid": "b98778a8-fc78-43ab-9faf-54d7153b5b46",
-  "calendarUpdatedAt": "2026-12-14T17:57:32Z",
-  "calendarRevision": 3,
+  "calendarUpdatedAt": "2026-12-15T14:50:27Z",
+  "calendarRevision": 5,
   "dateLabel": "Tuesday, 22 December 2026 · 19:00 (Yerevan)",
   "dateLabelHy": "Երեքշաբթի, 22 դեկտեմբերի 2026 · 19:00 (Երևանի ժամանակով)",
   "venueConfirmed": true,
-  "venue": "Dvin, 40 Paronyan Street, Yerevan",
-  "venueHy": "Դվին, Պարոնյան փողոց 40, Երևան",
-  "venueName": "Dvin",
-  "venueNameHy": "Դվին",
+  "venue": "Dvin Stage, 40 Paronyan Street, Yerevan",
+  "venueHy": "Դվին Սթեյջ, Պարոնյան փողոց 40, Երևան",
+  "venueName": "Dvin Stage",
+  "venueNameHy": "Դվին Սթեյջ",
   "address": "40 Paronyan Street, Yerevan",
   "addressHy": "Պարոնյան փողոց 40, Երևան",
-  "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=Seven+Visions+Resort+and+Places+The+Dvin%2C+40+Paronyan+Street%2C+Yerevan%2C+Armenia",
-  "yandexDirectionsUrl": "https://yandex.com/maps/org/seven_visions_resort_and_places_the_dvin/188160876591/",
-  "description": "19:00 — Arrival, Welcome Drink, Reception & Networking\n20:00 — Opening Ceremony\n20:10–20:40 — Talks on public-private dialogue, AI, the real estate ecosystem and market trends\n20:50 — Membership Agreement Signing\n21:00 — Panel on international investment in Armenia\n21:20 — Panel on new real estate regulations\n21:40 — Realtors' Mega Party",
-  "descriptionHy": "19:00-ից — Ժամանում, Welcome drink, ֆուրշետ և «նեթվորքինգ»։\n20:00 — Բացման արարողություն։\n20:10–20:40 — Ելույթներ՝ պետություն-մասնավոր երկխոսության, արհեստական բանականության, շուկայի էկոհամակարգի և զարգացման միտումների մասին։\n20:50 — Անդամակցության համաձայնագրերի ստորագրում։\n21:00 — Պանելային քննարկում՝ Հայաստանում միջազգային ներդրումների մասին։\n21:20 — Պանելային քննարկում՝ անշարժ գույքի շուկայի նոր կարգավորումների մասին։\n21:40 — Ռիելթորական «Մեգա Փարթի»։",
+  "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=40.183905%2C44.502715",
+  "yandexDirectionsUrl": "https://yandex.com/maps/org/the_stage_by_dvin/145908443505/",
+  "description": "19:00 — Arrival, Welcome Drink, Reception & Networking\n20:00 — Opening Ceremony\n20:10–20:40 — Talks on public-private dialogue, AI, the real estate ecosystem and market trends\n20:50 — Membership Agreement Signing\n21:00 — Panel on Armenia’s real estate market and international investment\n21:20 — Panel on new real estate regulations\n21:40 — Realtors' Mega Party",
+  "descriptionHy": "19:00-ից — Ժամանում, Welcome drink, ֆուրշետ և «նեթվորքինգ»։\n20:00 — Բացման արարողություն։\n20:10–20:40 — Ելույթներ՝ պետություն-մասնավոր երկխոսության, արհեստական բանականության, շուկայի էկոհամակարգի և զարգացման միտումների մասին։\n20:50 — Անդամակցության համաձայնագրերի ստորագրում։\n21:00 — Պանելային քննարկում՝ Հայաստանի անշարժ գույքի շուկայի և միջազգային ներդրումների մասին։\n21:20 — Պանելային քննարկում՝ անշարժ գույքի շուկայի նոր կարգավորումների մասին։\n21:40 — Ռիելթորական «Մեգա Փարթի»։",
   "agenda": [
     {
       "time": "19:00",
@@ -73,8 +73,8 @@
     {
       "time": "21:00",
       "timeHy": "21։00",
-      "title": "Panel Discussion — \"Armenia on the Map of International Real Estate Investments\"",
-      "titleHy": "Պանելային քննարկում — «Հայաստանն անշարժ գույքի միջազգային ներդրումների քարտեզում»։"
+      "title": "Panel Discussion — \"Armenia’s Real Estate Market on the International Investment Map\"",
+      "titleHy": "Պանելային քննարկում — «Հայաստանն անշարժ գույքի շուկան միջազգային ներդրումների քարտեզում»։"
     },
     {
       "time": "21:20",

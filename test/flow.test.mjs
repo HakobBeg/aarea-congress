@@ -69,9 +69,15 @@ for (const [engine, databaseUrl] of engines) {
     const call = (path, body, headers = {}, method = body === undefined ? 'GET' : 'POST') => fetch(base + '/api/' + path, {
       method, headers: { 'Content-Type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body)
     });
-    const form = { firstName: 'Անի', lastName: 'Սահակյան', email: 'Ani@Example.com', company: 'Ընկերություն', title: 'Տնօրեն', kind: 'guest' };
+    const form = { firstName: 'Ani', lastName: 'Sahakyan', email: 'Ani@Example.com', company: 'Société & Co. 24', title: 'Director', kind: 'guest' };
     assert.equal((await call('register', form)).status, 400);
-    assert.equal((await call('register', { ...form, invitedBy: 'Արա' })).status, 202);
+    for (const key of ['firstName', 'lastName', 'company', 'title', 'email', 'invitedBy']) {
+      const invalid = { ...form, invitedBy: 'Ara', [key]: key === 'email' ? 'Անի@example.com' : 'AniԱ' };
+      const rejected = await call('register', invalid);
+      assert.equal(rejected.status, 400);
+      assert.match((await rejected.json()).error, /Latin letters/);
+    }
+    assert.equal((await call('register', { ...form, invitedBy: 'Ara' })).status, 202);
     assert.equal((await call('register', { ...form, firstName: 'Changed', email: 'ani@example.com', invitedBy: 'Another person' })).status, 202);
     assert.equal((await call('admin/registrations')).status, 401);
     assert.equal((await call('admin/session', { password: config.scannerToken })).status, 401);
@@ -87,7 +93,7 @@ for (const [engine, databaseUrl] of engines) {
     assert.equal(guest.status, 'pending');
     assert.equal(guest.checkedInAt, null);
     assert.equal(guest.firstName, form.firstName);
-    assert.equal(guest.invitedBy, 'Արա');
+    assert.equal(guest.invitedBy, 'Ara');
     const id = guest.id;
     assert.equal(guest.emails.registered.status, 'failed');
     assert.equal(guest.emails.reminder, null);
@@ -216,7 +222,7 @@ for (const [engine, databaseUrl] of engines) {
       }
       const fileUrl = config.publicOrigin + '/api/calendar?lang=en';
       const imported = calendar(sent(type)[0].payload).replaceAll('\r\n ', '');
-      assert.ok(imported.includes('LOCATION:Dvin\\, 40 Paronyan Street\\, Yerevan'));
+      assert.ok(imported.includes('LOCATION:Dvin Stage\\, 40 Paronyan Street\\, Yerevan'));
       const buttons = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
       const found = new Set();
       for (const [label, url, icon] of [

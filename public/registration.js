@@ -1,7 +1,9 @@
 // The visual design pass used Unslop by Damir Sokolovsky (CC BY 4.0).
 // https://github.com/heydamir/unslop
+import { usesLatinScript } from './registration-script.mjs';
 import { appPath, assetPath } from './app-path.js';
 import { registrationReceiptCard } from './registration-receipt.mjs';
+import { drawSticker } from './sticker-preview.js';
 
 const copy = {
   en: {
@@ -21,6 +23,9 @@ const copy = {
     email: "Email address",
     company: "Company",
     title: "Job title",
+    stickerHeading: "Sticker preview",
+    sampleStickerHeading: "Sample sticker preview",
+    stickerSize: "75 × 47 mm · Sample QR",
     attendance: "I’m attending as",
     member: "Member",
     guest: "Guest",
@@ -32,6 +37,7 @@ const copy = {
     recipient: "To",
     calendarHold: "Save a tentative calendar hold (.ics)",
     required: "Please complete this field.",
+    latinLetters: "Please type using Latin letters (A–Z).",
     invalidEmail: "Enter a valid email address.",
     invalid: "Please check your registration details and try again.",
     rateLimit: "Too many requests. Please wait a moment and try again.",
@@ -55,6 +61,9 @@ const copy = {
     email: "Էլեկտրոնային փոստ",
     company: "Ընկերություն",
     title: "Պաշտոն",
+    stickerHeading: "Պիտակի նախադիտում",
+    sampleStickerHeading: "Պիտակի նմուշի նախադիտում",
+    stickerSize: "75 × 47 մմ · QR կոդի նմուշ",
     attendance: "Մասնակցում եմ որպես",
     member: "Անդամ",
     guest: "Հյուր",
@@ -66,6 +75,7 @@ const copy = {
     recipient: "Ստացող՝",
     calendarHold: "Նախապես նշել օրացույցում (.ics)",
     required: "Լրացրեք այս դաշտը։",
+    latinLetters: "Խնդրում ենք գրել լատինատառ (A–Z)։",
     invalidEmail: "Մուտքագրեք վավեր էլեկտրոնային հասցե։",
     invalid: "Ստուգեք մուտքագրված տվյալները և կրկին փորձեք։",
     rateLimit: "Չափազանց շատ հարցումներ են ուղարկվել։ Մի փոքր սպասեք և կրկին փորձեք։",
@@ -79,6 +89,11 @@ const errorBox = document.querySelector("#form-error");
 const inviteField = document.querySelector("#invite-field");
 const submitButton = form.querySelector("button[type=submit]");
 const eventTitle = document.querySelector("#event-title");
+const sticker = document.querySelector("#sticker");
+const stickerQr = new Image();
+const latinHint = document.querySelector("#latin-hint");
+const previousEntries = new WeakMap();
+let latinHintField;
 // Use the client's complete artwork, including its typography and event facts.
 const invitationArtworks = {
   en: { path: "brand/congress-invitation-en.png", width: 1327, height: 724 },
@@ -100,6 +115,25 @@ let language = initialLanguage();
 
 function localized(field, record = eventDetails) {
   return (language === "hy" && record[field + "Hy"]) || record[field] || "";
+}
+
+function updateSticker() {
+  const strings = copy[language];
+  const value = name => form.elements[name].value.trim().normalize("NFC").replace(/\s+/gu, " ");
+  const fields = {
+    firstName: value("firstName"),
+    lastName: value("lastName"),
+    company: value("company"),
+    title: value("title")
+  };
+  const hasDetails = Object.values(fields).some(Boolean);
+  const preview = hasDetails ? fields : {
+    firstName: "Name", lastName: "Surname", company: "Company", title: "Mock title"
+  };
+  const heading = hasDetails ? strings.stickerHeading : strings.sampleStickerHeading;
+  document.querySelector("#sticker-heading").textContent = heading;
+  sticker.setAttribute("aria-label", [heading, strings.stickerSize, ...Object.values(preview).filter(Boolean)].join(" · "));
+  drawSticker(sticker, preview, stickerQr);
 }
 
 function updateDate() {
@@ -211,9 +245,11 @@ function updateLanguage() {
   invitation.height = artwork.height;
   invitation.src = assetPath(artwork.path);
   if (submitting) submitButton.querySelector("span").textContent = strings.sending;
+  if (latinHintField) latinHint.textContent = strings.latinLetters;
   for (const input of form.querySelectorAll('input[aria-invalid="true"]')) updateFieldError(input);
   showError(activeError);
   updateEvent();
+  updateSticker();
 }
 
 function updateAttendance() {
@@ -223,11 +259,44 @@ function updateAttendance() {
   form.elements.invitedBy.required = guest;
   form.elements.invitedBy.setCustomValidity("");
   form.elements.invitedBy.removeAttribute("aria-invalid");
+  if (!guest && latinHintField === form.elements.invitedBy) showLatinHint(null);
+}
+
+function showLatinHint(input) {
+  if (latinHintField && latinHintField !== input) latinHintField.removeAttribute("aria-describedby");
+  latinHintField = input;
+  latinHint.hidden = !input;
+  if (!input) return;
+  const row = input.closest(".entry-row");
+  if (row.nextElementSibling !== latinHint) row.after(latinHint);
+  latinHint.textContent = copy[language].latinLetters;
+  input.setAttribute("aria-describedby", latinHint.id);
+}
+
+function rememberEntry(input) {
+  if (usesLatinScript(input.value)) {
+    previousEntries.set(input, { value: input.value, start: input.selectionStart, end: input.selectionEnd });
+  }
+}
+
+function checkEntry(input, rejectedInsertion = false) {
+  if (!rejectedInsertion && usesLatinScript(input.value)) {
+    rememberEntry(input);
+    if (latinHintField === input) showLatinHint(null);
+  } else {
+    const previous = previousEntries.get(input);
+    input.value = previous?.value ?? "";
+    if (previous?.start != null) input.setSelectionRange(previous.start, previous.end);
+    showLatinHint(input);
+  }
 }
 
 function updateFieldError(input) {
   input.setCustomValidity("");
-  if (input.required && !input.value.trim()) input.setCustomValidity(copy[language].required);
+  if (!usesLatinScript(input.value)) {
+    input.setCustomValidity(copy[language].latinLetters);
+    showLatinHint(input);
+  } else if (input.required && !input.value.trim()) input.setCustomValidity(copy[language].required);
   else if (input.validity.typeMismatch) input.setCustomValidity(copy[language].invalidEmail);
   if (input.validity.valid) input.removeAttribute("aria-invalid");
   else input.setAttribute("aria-invalid", "true");
@@ -243,12 +312,36 @@ for (const button of document.querySelectorAll("[data-lang]")) {
 
 form.addEventListener("change", (event) => {
   if (event.target.name === "kind") updateAttendance();
+  else if (!usesLatinScript(event.target.value)) handleInput(event);
 });
-form.addEventListener("input", (event) => {
+// Check inserted text before email inputs convert international domains to ASCII.
+function nonLatinInsertion(event) {
+  const text = event.data ?? event.dataTransfer?.getData("text/plain");
+  // A dead key can supply just the combining accent for a Latin letter.
+  return Boolean(text) && !usesLatinScript("a" + text);
+}
+
+// Keep the text and selection from before an edit, including a paste or IME composition.
+for (const type of ["focusin", "beforeinput", "compositionstart"]) {
+  form.addEventListener(type, event => {
+    if (event.isComposing || !event.target.matches("input:not([type=radio])")) return;
+    rememberEntry(event.target);
+    if (type === "beforeinput" && event.cancelable && nonLatinInsertion(event)) {
+      event.preventDefault();
+      showLatinHint(event.target);
+    }
+  });
+}
+function handleInput(event) {
   const input = event.target;
+  if (event.isComposing || !input.matches("input:not([type=radio])")) return;
+  checkEntry(input, nonLatinInsertion(event));
+  if (["firstName", "lastName", "company", "title"].includes(input.name)) updateSticker();
   if (input instanceof HTMLInputElement && input.hasAttribute("aria-invalid")) updateFieldError(input);
   if (activeError) showError("");
-});
+}
+form.addEventListener("input", handleInput);
+form.addEventListener("compositionend", handleInput);
 form.addEventListener("focusout", (event) => {
   const input = event.target;
   if (input instanceof HTMLInputElement && input.type !== "radio" && input.value) updateFieldError(input);
@@ -257,15 +350,32 @@ form.addEventListener("invalid", (event) => {
   updateFieldError(event.target);
 }, true);
 
+window.addEventListener("pageshow", () => {
+  for (const input of form.querySelectorAll("input:not([type=radio]):enabled")) {
+    if (!usesLatinScript(input.value)) checkEntry(input);
+  }
+  updateSticker();
+});
+new ResizeObserver(updateSticker).observe(sticker);
+function watchStickerResolution() {
+  const resolution = matchMedia("(resolution: " + window.devicePixelRatio + "dppx)");
+  resolution.addEventListener("change", () => {
+    updateSticker();
+    watchStickerResolution();
+  }, { once: true });
+}
+watchStickerResolution();
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (submitting) return;
   const data = Object.fromEntries(new FormData(form));
   for (const field of Object.keys(data)) {
     data[field] = data[field].trim().normalize("NFC");
-    if (!data[field]) {
-      form.elements[field].setCustomValidity(copy[language].required);
-      form.elements[field].reportValidity();
+    if (!data[field] || !usesLatinScript(data[field])) {
+      const input = form.elements[field];
+      updateFieldError(input);
+      input.reportValidity();
       return;
     }
   }
@@ -300,6 +410,7 @@ form.addEventListener("submit", async (event) => {
     document.querySelector("#success").hidden = false;
     document.querySelector("#success-heading").focus();
     form.reset();
+    showLatinHint(null);
     updateAttendance();
   } catch {
     showError("offline");
@@ -312,8 +423,11 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+stickerQr.addEventListener("load", updateSticker);
+stickerQr.src = assetPath("brand/sticker-sample-qr.png");
 updateAttendance();
 updateLanguage();
+Promise.allSettled([400, 700].map(weight => document.fonts.load(weight + " 38px StickerRoboto"))).then(updateSticker);
 submitButton.disabled = false;
 fetch(appPath("event.json"), { cache: "no-cache" })
   .then((response) => response.ok ? response.json() : null)

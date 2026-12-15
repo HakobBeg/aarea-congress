@@ -58,6 +58,7 @@
         </header>
         <noscript>Enable JavaScript in your browser to submit your registration.</noscript>
         <form id="request-form" method="post" action="./api/register">
+          <p id="latin-hint" role="alert" hidden></p>
           <div class="field-grid">
             <div class="entry-row entry-pair">
               <label class="entry has-icon">
@@ -89,6 +90,15 @@
               </label>
             </div>
           </div>
+          <section class="sticker-preview" aria-labelledby="sticker-heading">
+            <div class="sticker-header">
+              <h3 id="sticker-heading" data-text="stickerHeading">Sticker preview</h3>
+              <span data-text="stickerSize">75 × 47 mm · Sample QR</span>
+            </div>
+            <div class="sticker-surface">
+              <canvas id="sticker" width="600" height="376" role="img" aria-label="Sticker preview"></canvas>
+            </div>
+          </section>
           <fieldset class="attendance">
             <legend data-text="attendance">I’m attending as</legend>
             <div class="choices">

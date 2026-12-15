@@ -75,7 +75,10 @@ test('SMTP retries after rescheduling retain the pass and sender while updating 
     publicOrigin: 'https://aarea.am', publicBaseUrl: 'https://aarea.am/congress/',
   };
   const old = { ...current, calendarRevision: 0, startsAt: '2026-12-17T19:00:00+04:00',
-    dateLabel: '17 December 2026', dateLabelHy: 'Դեկտեմբերի 17', venueConfirmed: false };
+    dateLabel: '17 December 2026', dateLabelHy: 'Դեկտեմբերի 17',
+    venue: 'Dvin, 40 Paronyan Street, Yerevan',
+    directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=Seven+Visions+Resort',
+    yandexDirectionsUrl: 'https://yandex.com/maps/org/seven_visions_resort_and_places_the_dvin/188160876591/' };
   const config = { emailTransport: 'smtp', emailFrom: 'evetns@aarea.am', eventFile };
   const id = await store.register({ firstName: 'Ani', lastName: 'Test', company: 'Test', title: 'Agent',
     email: 'qa@example.test', kind: 'member', invitedBy: null }, old);
@@ -99,6 +102,9 @@ test('SMTP retries after rescheduling retain the pass and sender while updating 
   assert.equal(updated.from, 'evetns@aarea.am');
   assert.ok(updated.text.includes(current.dateLabel));
   assert.ok(updated.text.includes(current.venue));
+  assert.ok(updated.text.includes(current.directionsUrl));
+  assert.ok(updated.text.includes(current.yandexDirectionsUrl));
+  assert.doesNotMatch(updated.html, /Seven\+Visions|188160876591/);
   assert.ok(updated.html.includes('https://aarea.am/congress/api/calendar'));
   assert.doesNotMatch(updated.text, /17 December/);
 });
