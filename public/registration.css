@@ -66,16 +66,19 @@ button:disabled { cursor: wait; }
 .programme { grid-area: programme; min-width: 0; padding: clamp(16px,2vh,24px) clamp(20px,2.2vw,36px); border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 12px 12px; background: #fff; }
 .sponsors { grid-area: sponsors; min-width: 0; display: grid; grid-template-columns: 1fr minmax(0, 2.5fr); align-items: center; gap: 16px; margin-top: 12px; padding: 8px clamp(20px,2.2vw,36px); border: 1px solid var(--rule); border-radius: 10px; background: #fff; }
 .sponsors h2 { min-width: 0; overflow-wrap: anywhere; color: var(--cover); font: 600 15px/1.4 var(--sans); }
-.sponsor-logos { --sponsor-logo-height: clamp(38px,5.5vh,54px); list-style: none; display: grid; grid-template-columns: 1fr 1fr 1.5fr 1.4fr 1.7fr; align-items: center; gap: 12px; margin: 0; padding: 0; }
+.sponsor-logos { --sponsor-logo-height: clamp(38px,5.5vh,54px); list-style: none; display: grid; grid-template-columns: 1fr 1fr 1.5fr 1.2fr 1.4fr 1.7fr; align-items: center; gap: 12px; margin: 0; padding: 0; }
 .sponsor-logos li { min-width: 0; }
 .sponsor-logos img { display: block; width: 100%; height: var(--sponsor-logo-height); object-fit: contain; }
 .programme h2 { font: 700 clamp(22px,1.7vw,29px)/1.16 var(--sans); letter-spacing: -.035em; color: var(--cover); }
 html:lang(hy) .programme h2 { font-size: clamp(21px,1.6vw,26px); }
 .agenda { list-style: none; padding: 0; margin-top: 12px; }
-.agenda li { display: grid; grid-template-columns: 84px minmax(0,1fr); gap: 12px; padding: clamp(7px,1.1vh,12px) 0; border-top: 1px solid var(--rule); }
+.agenda > li { display: grid; grid-template-columns: 84px minmax(0,1fr); gap: 12px; padding: clamp(7px,1.1vh,12px) 0; border-top: 1px solid var(--rule); }
 .agenda-time { color: var(--muted); font-size: 13px; line-height: 1.55; font-weight: 500; font-variant-numeric: tabular-nums; }
 .agenda li strong { display: block; font-size: 16px; font-weight: 550; line-height: 1.4; }
 .agenda li p,#event-description { color: var(--muted); font-size: 14px; line-height: 1.55; margin-top: 3px; }
+.session-entries { list-style: none; padding: 0; margin: 9px 0 0; }
+.session-entries li + li { margin-top: 11px; }
+.agenda .session-entries strong { font-size: 14px; font-weight: 550; }
 #event-description { margin-top: 16px; }
 .host { display: flex; gap: 12px; align-items: center; padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--rule); }
 #agenda-block[hidden] + #venue-maps[hidden] + .host { margin: 0; border: 0; padding: 0; }
@@ -246,7 +249,7 @@ html:lang(hy) .form-heading h2,html:lang(hy) .success h2 { font-size: clamp(24px
   .shell { width: calc(100% - 40px); }
   .event-layout { column-gap: 16px; }
   .registration-panel { padding: 18px; }
-  .agenda li { grid-template-columns: 62px minmax(0,1fr); }
+  .agenda > li { grid-template-columns: 62px minmax(0,1fr); }
 }
 @media (min-width: 761px) and (max-height: 780px) {
   .event-layout { padding-block: 12px; }
@@ -256,7 +259,7 @@ html:lang(hy) .form-heading h2,html:lang(hy) .success h2 { font-size: clamp(24px
   .sponsors { margin-top: 6px; padding-block: 4px; }
   .sponsor-logos { --sponsor-logo-height: 34px; }
   .programme { padding-block: 9px; }
-  .agenda li { padding-block: 5px; }
+  .agenda > li { padding-block: 5px; }
   .host { padding-top: 6px; }
   .registration-panel { padding-block: 15px; }
   .agenda li p { font-size: 13px; }
@@ -270,7 +273,7 @@ html:lang(hy) .form-heading h2,html:lang(hy) .success h2 { font-size: clamp(24px
   .event-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: repeat(4, auto); grid-template-areas: "invitation" "registration" "sponsors" "programme"; gap: 12px; padding-block: 12px; }
   .programme { padding: 16px; border-top: 1px solid var(--rule); border-radius: 10px; }
   #program-date { display: block; margin-top: 5px; font-size: 13px; line-height: 1.45; color: var(--muted); }
-  .agenda li { grid-template-columns: 64px minmax(0,1fr); gap: 10px; }
+  .agenda > li { grid-template-columns: 64px minmax(0,1fr); gap: 10px; }
   .sponsors { display: block; margin-top: 0; padding: 7px 16px; }
   .sponsors h2 { font-size: 13px; }
   .sponsor-logos { --sponsor-logo-height: 35px; margin-top: 5px; gap: 8px; }
@@ -309,6 +312,10 @@ html:lang(hy) .form-heading h2,html:lang(hy) .success h2 { font-size: clamp(24px
   .sponsors { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 2fr); gap: 6px; padding: 3px 8px; }
   .sponsors h2 { font-size: 11px; line-height: 1.2; }
   .sponsor-logos { --sponsor-logo-height: 27px; margin: 0; gap: 5px; }
+}
+@media (max-width: 540px) {
+  .sponsors { display: block; }
+  .sponsor-logos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 12px; }
 }
 @media (max-width: 380px) {
   .choices { gap: 7px; }

@@ -61,7 +61,7 @@ test('launching the dev entry from another directory still approves using the pr
   assert.equal(dressCodePhoto.status, 200);
   assert.equal(dressCodePhoto.headers.get('content-type'), 'image/jpeg');
   const reminder = await (await call('email-preview?type=reminder')).json();
-  const partnerImages = ['partner-alex-r.png', 'partner-argo.png', 'partner-banali.png', 'partner-red-invest-group.png', 'partner-silver-rea.png'];
+  const partnerImages = ['partner-alex-r.png', 'partner-argo.png', 'partner-banali.png', 'partner-meri-movs.png', 'partner-red-invest-group.png', 'partner-silver-rea.png'];
   for (const icon of [...partnerImages, 'google-calendar.png', 'apple-calendar.png', 'outlook.png', 'google-maps.png', 'yandex-maps.png']) {
     const path = '/brand/email-icons/' + icon;
     assert.ok(html.includes(`src="${path}"`));

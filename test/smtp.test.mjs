@@ -122,7 +122,7 @@ test('the actual SMTP approval message embeds the dress-code photo, partner logo
     email_event: JSON.stringify({ ...event, version: 3, publicBaseUrl: 'https://aarea.am/congress/' }),
   };
   const sink = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' });
-  const partners = ['alex-r', 'argo', 'banali', 'red-invest-group', 'silver-rea'];
+  const partners = ['alex-r', 'argo', 'banali', 'meri-movs', 'red-invest-group', 'silver-rea'];
   let raw;
   const send = (payload, conf, key) => sendSmtpMessage(payload, conf, key, () => ({
     sendMail: async options => {
@@ -134,6 +134,8 @@ test('the actual SMTP approval message embeds the dress-code photo, partner logo
       assert.match(html, /src="cid:event-pass"[\s\S]*Strategic partners[\s\S]*class="parallel-hy"/);
       assert.deepEqual([...html.matchAll(/src="cid:partner-([^"]+)\.png"/g)].map(match => match[1]), partners);
       assert.ok(text.includes('“Business Evening” Dress Code'));
+      assert.ok(text.includes('Meri Movsisyan') && html.includes('Մերի Մովսիսյան'));
+      assert.ok(text.includes('22:00'));
       raw = (await sink.sendMail(options)).message.toString('utf8');
       return { accepted: [row.email], rejected: [] };
     },

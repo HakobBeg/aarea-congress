@@ -170,6 +170,19 @@ function updateDate() {
   row.hidden = !dateLabel;
 }
 
+function agendaInfo(item) {
+  const info = document.createElement("div");
+  const title = document.createElement("strong");
+  title.textContent = localized("title", item);
+  info.append(title);
+  if (localized("detail", item)) {
+    const detail = document.createElement("p");
+    detail.textContent = localized("detail", item);
+    info.append(detail);
+  }
+  return info;
+}
+
 function updateAgenda() {
   const agenda = document.querySelector("#agenda");
   const items = Array.isArray(eventDetails.agenda) ? eventDetails.agenda : [];
@@ -178,16 +191,18 @@ function updateAgenda() {
     if (!item || !localized("title", item)) continue;
     const row = document.createElement("li");
     const time = document.createElement("span");
-    const info = document.createElement("div");
-    const title = document.createElement("strong");
+    const info = agendaInfo(item);
     time.className = "agenda-time";
     time.textContent = localized("time", item);
-    title.textContent = localized("title", item);
-    info.append(title);
-    if (localized("detail", item)) {
-      const detail = document.createElement("p");
-      detail.textContent = localized("detail", item);
-      info.append(detail);
+    if (item.entries?.length) {
+      const list = document.createElement("ul");
+      list.className = "session-entries";
+      for (const entry of item.entries) {
+        const line = document.createElement("li");
+        line.append(agendaInfo(entry));
+        list.append(line);
+      }
+      info.append(list);
     }
     row.append(time, info);
     agenda.append(row);

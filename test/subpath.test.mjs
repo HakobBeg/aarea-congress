@@ -79,7 +79,7 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
       assert.match(html, /alt="ARGO Realty Company"/);
       const sponsors = html.match(/<ul class="sponsor-logos">([\s\S]*?)<\/ul>/)[1];
       assert.deepEqual([...sponsors.matchAll(/alt="([^"]+)"/g)].map(match => match[1]), [
-        'ALEX-R', 'ARGO Realty Company', 'Banali', 'Red Invest Group', 'Silver REA',
+        'ALEX-R', 'ARGO Realty Company', 'Banali', 'MERI MOVS', 'Red Invest Group', 'Silver REA',
       ]);
       assert.match(html, /id="invitation-artwork"[^>]+congress-invitation-en\.png/);
       assert.doesNotMatch(html, /class="invitation-collage"|class="invitation-inner"/);
@@ -112,6 +112,7 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
     ['brand/congress-invitation-en.png', 1327, 724], ['brand/congress-invitation-hy.png', 1240, 800],
     ['brand/sponsors/banali.png', 365, 181], ['brand/sponsors/silver-rea.png', 494, 279],
     ['brand/sponsors/argo.png', 1010, 1280],
+    ['brand/sponsors/meri-movs.png', 362, 299],
   ]) {
     const artwork = await request(path);
     assert.equal(artwork.status, 200);
@@ -167,7 +168,7 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
   assert.ok(preview.html.includes('src="/congress/brand/business-evening.jpg"'));
   assert.doesNotMatch(preview.html, /cid:business-evening/);
   const reminder = await (await request('api/email-preview?type=reminder')).json();
-  for (const partner of ['alex-r', 'argo', 'banali', 'red-invest-group', 'silver-rea']) {
+  for (const partner of ['alex-r', 'argo', 'banali', 'meri-movs', 'red-invest-group', 'silver-rea']) {
     const path = `brand/email-icons/partner-${partner}.png`;
     for (const template of [preview, reminder]) assert.ok(template.html.includes(`src="/congress/${path}"`));
     const logo = await request(path);

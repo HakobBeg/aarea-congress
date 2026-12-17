@@ -185,6 +185,9 @@ for (const [engine, databaseUrl] of engines) {
       const {html, text, attachments} = sent(type)[0].payload;
       if (type !== 'registered') {
         assert.ok(html.includes(event.venueHy) && text.includes(event.venue));
+        for (const name of ['Բաբկեն Թունյան', 'Babken Tunyan', 'Մերի Մովսիսյան', 'Meri Movsisyan']) {
+          assert.ok(html.includes(name) && text.includes(name), `${type} must include the speaker in both formats`);
+        }
       }
       assert.equal(attachments.some(item => item.filename.endsWith('-maps.png')), type === 'approved' || type === 'reminder');
       for (const heading of ['Դրես կոդը՝ «բիզնես-երեկոյան»', '“Business Evening” Dress Code']) {
@@ -204,7 +207,7 @@ for (const [engine, databaseUrl] of engines) {
       const {html, text, attachments} = sent(type)[0].payload;
       const partners = [
         ['ALEX-R', 'partner-alex-r.png'], ['ARGO Realty Company', 'partner-argo.png'],
-        ['Banali', 'partner-banali.png'], ['Red Invest Group', 'partner-red-invest-group.png'],
+        ['Banali', 'partner-banali.png'], ['MERI MOVS', 'partner-meri-movs.png'], ['Red Invest Group', 'partner-red-invest-group.png'],
         ['Silver REA', 'partner-silver-rea.png']
       ];
       const instructions = html.indexOf('Show this QR code at the entrance');
