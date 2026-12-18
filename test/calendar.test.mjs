@@ -15,7 +15,7 @@ const previousLocation = {
 const previousEvent = { ...event, ...previousLocation, venueConfirmed: false };
 const unfold = file => file.replaceAll('\r\n ', '');
 
-test('calendar import uses one UID, known start, and UTF-8-safe iCalendar content lines', () => {
+test('calendar import uses one UID, the complete Yerevan time range, and UTF-8-safe iCalendar content lines', () => {
   const english = renderCalendar(event);
   const armenian = renderCalendar(event, 'hy');
   const tentative = renderCalendar(event, 'hy', true);
@@ -25,7 +25,8 @@ test('calendar import uses one UID, known start, and UTF-8-safe iCalendar conten
   for (const file of [english, armenian, tentative]) {
     assert.ok(file.includes('UID:' + event.calendarUid + '\r\n'));
     assert.ok(file.includes('DTSTART:20261222T150000Z\r\n'));
-    assert.doesNotMatch(file, /\r\n(?:DURATION|DTEND|ATTENDEE|ORGANIZER):/);
+    assert.ok(file.includes('DTEND:20261222T200000Z\r\n'));
+    assert.doesNotMatch(file, /\r\n(?:DURATION|ATTENDEE|ORGANIZER):/);
     for (const value of Object.values(previousLocation)) assert.ok(!unfold(file).includes(value));
   }
   assert.ok(unfold(english).includes('LOCATION:Dvin Stage\\, 40 Paronyan Street\\, Yerevan\r\n'));
@@ -35,8 +36,8 @@ test('calendar import uses one UID, known start, and UTF-8-safe iCalendar conten
     for (const time of ['19:00', '20:00', '20:15', '20:50', '21:00', '22:00']) assert.ok(unfold(file).includes(time));
     assert.doesNotMatch(unfold(file), /20:10|20:40|21:20|21:40/);
   }
-  assert.match(armenian, /SEQUENCE:13\r\nSTATUS:CONFIRMED/);
-  assert.match(tentative, /SEQUENCE:12\r\nSTATUS:TENTATIVE/);
+  assert.match(armenian, /SEQUENCE:15\r\nSTATUS:CONFIRMED/);
+  assert.match(tentative, /SEQUENCE:14\r\nSTATUS:TENTATIVE/);
   assert.ok(unfold(tentative).includes('Հայտը սպասում է հաստատման'));
   assert.doesNotMatch(renderCalendar(previousEvent), /\r\nLOCATION:/);
   assert.equal(new URL(googleCalendarUrl(previousEvent)).searchParams.has('location'), false);
@@ -44,11 +45,11 @@ test('calendar import uses one UID, known start, and UTF-8-safe iCalendar conten
   assert.ok(special.includes('SUMMARY:a\\\\b\\, c\\;\\nATTENDEE:example\r\n'));
 });
 
-test('Google Calendar template localizes the program and uses the Yerevan start without a made-up end', () => {
+test('Google Calendar template localizes the program and uses the Yerevan start and following midnight', () => {
   const url = new URL(googleCalendarUrl(event, 'hy', true));
   assert.equal(url.origin, 'https://calendar.google.com');
   assert.equal(url.searchParams.get('action'), 'TEMPLATE');
-  assert.equal(url.searchParams.get('dates'), '20261222T150000Z/20261222T150000Z');
+  assert.equal(url.searchParams.get('dates'), '20261222T150000Z/20261222T200000Z');
   assert.equal(url.searchParams.get('stz'), 'Asia/Yerevan');
   assert.equal(url.searchParams.get('etz'), 'Asia/Yerevan');
   assert.ok(url.searchParams.get('text').includes(event.titleHy));
@@ -56,6 +57,13 @@ test('Google Calendar template localizes the program and uses the Yerevan start 
   assert.equal(url.searchParams.get('location'), event.venueHy);
   assert.ok(url.searchParams.get('details').includes(event.descriptionHy));
   for (const value of Object.values(previousLocation)) assert.ok(!url.searchParams.get('details').includes(value));
+});
+
+test('historical event snapshots without an end remain supported', () => {
+  const legacy = { ...event, endsAt: undefined };
+  assert.doesNotMatch(renderCalendar(legacy), /\r\nDTEND:/);
+  assert.equal(new URL(googleCalendarUrl(legacy)).searchParams.get('dates'),
+    '20261222T150000Z/20261222T150000Z');
 });
 
 test('public calendar download supports imports without an account or registration', async t => {

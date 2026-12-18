@@ -56,7 +56,12 @@ for (const [engine, databaseUrl] of engines) {
     });
     const sent = type => mail.filter(message => message.type === type);
     const event = JSON.parse(await readFile(new URL('../public/event.json', import.meta.url), 'utf8'));
-    event.startsAt = new Date(Date.now() + 86400000).toISOString();
+    const fixtureStart = new Date(Date.now() + 86400000);
+    const fixtureEnd = new Date(fixtureStart.valueOf() + 5 * 60 * 60 * 1000);
+    event.startsAt = fixtureStart.toISOString();
+    event.endsAt = fixtureEnd.toISOString();
+    const stamp = date => date.toISOString().slice(0, 19).replace(/[-:]/g, '') + 'Z';
+    const [start, end] = [fixtureStart, fixtureEnd].map(stamp);
     const api = createApi(store, config, { sendEmail, getEvent: async () => event });
     const server = createServer(api);
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -225,6 +230,7 @@ for (const [engine, databaseUrl] of engines) {
       const fileUrl = config.publicOrigin + '/api/calendar?lang=en';
       const imported = calendar(sent(type)[0].payload).replaceAll('\r\n ', '');
       assert.ok(imported.includes('LOCATION:Dvin Stage\\, 40 Paronyan Street\\, Yerevan'));
+      assert.ok(imported.includes(`\r\nDTSTART:${start}\r\nDTEND:${end}\r\n`));
       const buttons = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
       const found = new Set();
       for (const [label, url, icon] of [
@@ -240,7 +246,12 @@ for (const [engine, databaseUrl] of engines) {
         assert.ok(!found.has(button), `${label} needs its own button`);
         found.add(button);
         const [, href, body] = button;
-        assert.equal(href.replaceAll('&amp;', '&'), url);
+        const destination = href.replaceAll('&amp;', '&');
+        assert.equal(destination, url);
+        if (label === 'Google Calendar') {
+          assert.equal(new URL(destination).searchParams.get('dates'),
+            `${start}/${end}`);
+        }
         assert.ok(body.includes(label));
         const attachment = attachments.find(item => item.content_id === icon);
         assert.equal(attachment?.content_type, 'image/png');
@@ -355,7 +366,7 @@ test('retrying an outstanding approval after rescheduling updates the details an
   t.after(() => store.close());
   const config = {emailKey: 'test', emailFrom: 'organizer@example.test'};
   const event = { ...JSON.parse(await readFile(new URL('../public/event.json', import.meta.url))), version: 3 };
-  const old = { ...event, calendarRevision: 0, startsAt: '2026-12-17T19:00:00+04:00',
+  const old = { ...event, calendarRevision: 0, startsAt: '2026-12-17T19:00:00+04:00', endsAt: undefined,
     dateLabel: '17 December 2026', dateLabelHy: 'Դեկտեմբերի 17', venueConfirmed: false };
   const id = await store.register({firstName: 'Ani', lastName: 'Example', email: 'ani@example.test',
     company: 'Example Realty', title: 'Agent', kind: 'member', invitedBy: null}, old);
