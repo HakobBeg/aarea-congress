@@ -13,12 +13,12 @@ test('the five bilingual partner tiers keep their labels and logo groupings acro
     const logos = row => [...row.matchAll(/src="cid:partner-([^"]+)\.png"/g)].map(([, name]) => name);
     const labels = row => [...row.matchAll(/<span lang="(?:hy|en)"[^>]*>([^<]+)<\/span>/g)].map(([, value]) => value);
 
-    assert.deepEqual(labels(rows[0]), ['Գլխավոր հովանավոր', 'Main Sponsor']);
-    assert.deepEqual(labels(rows[1]), ['Գլխավոր գործընկեր', 'Main Partner']);
+    assert.deepEqual(labels(rows[0]), ['Գլխավոր հովանավոր', 'General Sponsor']);
+    assert.deepEqual(labels(rows[1]), ['Գլխավոր գործընկեր', 'General Partner']);
     assert.deepEqual(labels(rows[2]), ['Պաշտոնական գործընկեր', 'Official Partner']);
     assert.deepEqual(rows.slice(0, 3).map(logos), [['ameriabank'], ['toon-expo'], ['builders-association']]);
     assert.deepEqual(labels(rows[3]), [
-      'Հիմնական գործընկերներ', 'Key Partners', 'Ստրատեգիական գործընկերներ', 'Strategic Partners'
+      'Հիմնական գործընկերներ', 'Key Partner', 'Ստրատեգիական գործընկերներ', 'Strategic Partner'
     ]);
     const groups = [...section.matchAll(/<tr class="partner-row">([\s\S]*?)<\/tr>/g)];
     assert.deepEqual(groups.map(([, row]) => logos(row)), [

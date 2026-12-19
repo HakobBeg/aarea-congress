@@ -48,11 +48,11 @@ const partners = [
 ];
 const partnerIcons = partners.map(([, filename]) => filename);
 const partnerText = [
-  'Գլխավոր հովանավոր / Main Sponsor\nAmeriabank',
-  'Գլխավոր գործընկեր / Main Partner\nToon Expo',
+  'Գլխավոր հովանավոր / General Sponsor\nAmeriabank',
+  'Գլխավոր գործընկեր / General Partner\nToon Expo',
   'Պաշտոնական գործընկեր / Official Partner\nԿառուցապատողների միություն / Builders Association',
-  'Հիմնական գործընկերներ / Key Partners\nALEX-R · ARGO Realty Company · Banali · Red Invest Group · Silver REA',
-  'Ստրատեգիական գործընկերներ / Strategic Partners\nDEMAR · MERI MOVS'
+  'Հիմնական գործընկերներ / Key Partner\nALEX-R · ARGO Realty Company · Banali · Red Invest Group · Silver REA',
+  'Ստրատեգիական գործընկերներ / Strategic Partner\nDEMAR · MERI MOVS'
 ].join('\n\n');
 
 async function checkPartnerPayload({html, text, attachments}) {
