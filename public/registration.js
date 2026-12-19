@@ -2,7 +2,7 @@
 // https://github.com/heydamir/unslop
 import { usesLatinScript } from './registration-script.mjs?v=49b46a92e33ee4e8';
 import { appPath, assetPath } from './app-path.js?v=75d66db07cbf95c5';
-import { registrationReceiptCard } from './registration-receipt.mjs?v=a80ca333814f8fd7';
+import { registrationReceiptCard } from './registration-receipt.mjs?v=6718cdc91fe56883';
 import { drawSticker } from './sticker-preview.js?v=faae947236f72677';
 
 const copy = {
@@ -14,7 +14,11 @@ const copy = {
     localTime: "Yerevan time",
     directions: "Venue directions",
     host: "Organizer",
-    strategicPartners: "Strategic partners",
+    mainSponsor: "Main Sponsor",
+    mainPartner: "Main Partner",
+    officialPartner: "Official Partner",
+    keyPartners: "Key Partners",
+    strategicPartners: "Strategic Partners",
     hostName: "Armenian Association of Real Estate Agencies",
     heading: "Event registration",
     intro: "After approval, we’ll email your QR entry pass.",
@@ -52,7 +56,11 @@ const copy = {
     localTime: "Երևանի ժամանակով",
     directions: "Ինչպես հասնել",
     host: "Կազմակերպիչ",
-    strategicPartners: "Ռազմավարական գործընկերներ",
+    mainSponsor: "Գլխավոր հովանավոր",
+    mainPartner: "Գլխավոր գործընկեր",
+    officialPartner: "Պաշտոնական գործընկեր",
+    keyPartners: "Հիմնական գործընկերներ",
+    strategicPartners: "Ստրատեգիական գործընկերներ",
     hostName: "Հայաստանի անշարժ գույքի գործակալությունների ասոցիացիա",
     heading: "Միջոցառման գրանցում",
     intro: "Հաստատումից հետո QR անցագիրը կստանաք էլ․ փոստով։",
