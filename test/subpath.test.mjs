@@ -76,10 +76,14 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
     assert.equal(page.headers.get('cache-control'), 'no-store');
     const html = await page.text();
     if (path === '') {
-      assert.match(html, /alt="ARGO Realty Company"/);
-      const sponsors = html.match(/<ul class="sponsor-logos">([\s\S]*?)<\/ul>/)[1];
-      assert.deepEqual([...sponsors.matchAll(/alt="([^"]+)"/g)].map(match => match[1]), [
-        'ALEX-R', 'ARGO Realty Company', 'Banali', 'MERI MOVS', 'Red Invest Group', 'Silver REA',
+      const sponsors = html.match(/<div class="sponsors">([\s\S]*?)<aside id="programme"/)[1];
+      const tiers = [...sponsors.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/g)].map(([, tier]) => tier);
+      assert.deepEqual(tiers.map(tier => tier.match(/<h2[^>]*>([^<]+)/)[1]), [
+        'General Sponsor', 'General Partner', 'Official Partner', 'Key Partner', 'Strategic Partner',
+      ]);
+      assert.deepEqual(tiers.map(tier => [...tier.matchAll(/alt="([^"]+)"/g)].map(([, alt]) => alt)), [
+        ['Ameriabank'], ['Toon Expo'], ['Կառուցապատողների միություն / Builders Association'],
+        ['ALEX-R', 'ARGO Realty Company', 'Banali', 'Red Invest Group', 'Silver REA'], ['DEMAR', 'MERI MOVS'],
       ]);
       assert.match(html, /id="invitation-artwork"[^>]+congress-invitation-en\.png/);
       assert.doesNotMatch(html, /class="invitation-collage"|class="invitation-inner"/);
@@ -89,7 +93,7 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
     }
     for (const [, attr] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
       const url = new URL(attr.replaceAll('&amp;', '&'), base + path);
-      if (url.origin !== origin || !/\.(?:css|m?js|png|webp|woff2)$/.test(url.pathname)) continue;
+      if (url.origin !== origin || !/\.(?:css|m?js|png|svg|webp|woff2)$/.test(url.pathname)) continue;
       assert.ok(url.pathname.startsWith('/congress/'), url.href);
       assert.match(url.searchParams.get('v'), /^[a-f0-9]{16}$/, url.href);
       const asset = await fetch(url);
@@ -162,15 +166,19 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
   const calendar = await request('api/calendar?lang=hy');
   assert.equal(calendar.status, 200);
   assert.match(calendar.headers.get('content-type'), /^text\/calendar/);
+  assert.match(await calendar.text(), /DTSTART:20261222T150000Z\r\nDTEND:20261222T200000Z/);
   const preview = await (await request('api/email-preview?type=approved')).json();
   assert.ok(preview.html.includes('/congress/brand/logo-en.png'));
   assert.ok(preview.html.includes('/congress/api/calendar'));
   assert.ok(preview.html.includes('src="/congress/brand/business-evening.jpg"'));
   assert.doesNotMatch(preview.html, /cid:business-evening/);
   const reminder = await (await request('api/email-preview?type=reminder')).json();
-  for (const partner of ['alex-r', 'argo', 'banali', 'meri-movs', 'red-invest-group', 'silver-rea']) {
+  const receipt = await (await request('api/email-preview?type=registered')).json();
+  const decline = await (await request('api/email-preview?type=declined')).json();
+  for (const partner of ['ameriabank', 'toon-expo', 'builders-association', 'alex-r', 'argo',
+    'banali', 'red-invest-group', 'silver-rea', 'demar', 'meri-movs']) {
     const path = `brand/email-icons/partner-${partner}.png`;
-    for (const template of [preview, reminder]) assert.ok(template.html.includes(`src="/congress/${path}"`));
+    for (const template of [preview, reminder, receipt, decline]) assert.ok(template.html.includes(`src="/congress/${path}"`));
     const logo = await request(path);
     assert.equal(logo.status, 200);
     assert.equal(logo.headers.get('content-type'), 'image/png');

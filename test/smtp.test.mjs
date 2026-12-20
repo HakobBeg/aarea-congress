@@ -74,7 +74,7 @@ test('SMTP retries after rescheduling retain the pass and sender while updating 
     ...JSON.parse(await readFile(eventFile, 'utf8')), version: 3,
     publicOrigin: 'https://aarea.am', publicBaseUrl: 'https://aarea.am/congress/',
   };
-  const old = { ...current, calendarRevision: 0, startsAt: '2026-12-17T19:00:00+04:00',
+  const old = { ...current, calendarRevision: 0, startsAt: '2026-12-17T19:00:00+04:00', endsAt: undefined,
     dateLabel: '17 December 2026', dateLabelHy: 'Դեկտեմբերի 17',
     venue: 'Dvin, 40 Paronyan Street, Yerevan',
     directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=Seven+Visions+Resort',
@@ -122,7 +122,8 @@ test('the actual SMTP approval message embeds the dress-code photo, partner logo
     email_event: JSON.stringify({ ...event, version: 3, publicBaseUrl: 'https://aarea.am/congress/' }),
   };
   const sink = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' });
-  const partners = ['alex-r', 'argo', 'banali', 'meri-movs', 'red-invest-group', 'silver-rea'];
+  const partners = ['ameriabank', 'toon-expo', 'builders-association', 'alex-r', 'argo',
+    'banali', 'red-invest-group', 'silver-rea', 'demar', 'meri-movs'];
   let raw;
   const send = (payload, conf, key) => sendSmtpMessage(payload, conf, key, () => ({
     sendMail: async options => {
@@ -131,7 +132,7 @@ test('the actual SMTP approval message embeds the dress-code photo, partner logo
       const photoAt = html.indexOf('src="cid:business-evening"');
       assert.ok(detailsAt >= 0 && detailsAt < photoAt && photoAt < html.indexOf('Add to calendar'));
       assert.match(html, /src="cid:event-pass"/);
-      assert.match(html, /src="cid:event-pass"[\s\S]*Strategic partners[\s\S]*class="parallel-hy"/);
+      assert.match(html, /src="cid:event-pass"[\s\S]*General Sponsor[\s\S]*Strategic Partner[\s\S]*class="parallel-hy"/);
       assert.deepEqual([...html.matchAll(/src="cid:partner-([^"]+)\.png"/g)].map(match => match[1]), partners);
       assert.ok(text.includes('“Business Evening” Dress Code'));
       assert.ok(text.includes('Meri Movsisyan') && html.includes('Մերի Մովսիսյան'));

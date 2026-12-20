@@ -40,6 +40,39 @@ const receiptParagraphs = [
   'Thank you for registering! We are already preparing your QR pass and will send it to this same email address as soon as it is ready.'
 ];
 
+const partners = [
+  ['Ameriabank', 'partner-ameriabank.png'], ['Toon Expo', 'partner-toon-expo.png'],
+  ['Կառուցապատողների միություն / Builders Association', 'partner-builders-association.png'],
+  ['ALEX-R', 'partner-alex-r.png'], ['ARGO Realty Company', 'partner-argo.png'],
+  ['Banali', 'partner-banali.png'], ['Red Invest Group', 'partner-red-invest-group.png'],
+  ['Silver REA', 'partner-silver-rea.png'], ['DEMAR', 'partner-demar.png'], ['MERI MOVS', 'partner-meri-movs.png']
+];
+const partnerIcons = partners.map(([, filename]) => filename);
+const partnerText = [
+  'Գլխավոր հովանավոր / General Sponsor\nAmeriabank',
+  'Գլխավոր գործընկեր / General Partner\nToon Expo',
+  'Պաշտոնական գործընկեր / Official Partner\nԿառուցապատողների միություն / Builders Association',
+  'Հիմնական գործընկերներ / Key Partner\nALEX-R · ARGO Realty Company · Banali · Red Invest Group · Silver REA',
+  'Ստրատեգիական գործընկերներ / Strategic Partner\nDEMAR · MERI MOVS'
+].join('\n\n');
+
+async function checkPartnerPayload({html, text, attachments}) {
+  assert.ok(text.includes(partnerText));
+  const images = [...html.matchAll(/<img\b[^>]*\bsrc="cid:(partner-[^"]+)"[^>]*>/g)];
+  assert.deepEqual(images.map(([, cid]) => cid), partnerIcons);
+  const cids = [...html.matchAll(/src="cid:([^"]+)"/g)].map(([, cid]) => cid);
+  assert.deepEqual(cids.sort(), attachments.map(item => item.content_id).filter(Boolean).sort());
+  for (const [i, [name, filename]] of partners.entries()) {
+    assert.ok(images[i][0].includes(`alt="${name}"`));
+    const image = attachments.find(item => item.content_id === filename);
+    assert.equal(image.filename, filename);
+    assert.equal(image.content_type, 'image/png');
+    const bytes = Buffer.from(image.content, 'base64');
+    assert.deepEqual(bytes, await readFile(new URL('../public/brand/email-icons/' + filename, import.meta.url)));
+    assert.ok(PNG.sync.read(bytes).width > 0);
+  }
+}
+
 for (const [engine, databaseUrl] of engines) {
   test(`${engine}: registration, approval, email retry, QR scan, concurrent check-in`, async t => {
     const store = await testDatabase(t, databaseUrl);
@@ -57,7 +90,12 @@ for (const [engine, databaseUrl] of engines) {
     });
     const sent = type => mail.filter(message => message.type === type);
     const event = JSON.parse(await readFile(new URL('../public/event.json', import.meta.url), 'utf8'));
-    event.startsAt = new Date(Date.now() + 86400000).toISOString();
+    const fixtureStart = new Date(Date.now() + 86400000);
+    const fixtureEnd = new Date(fixtureStart.valueOf() + 5 * 60 * 60 * 1000);
+    event.startsAt = fixtureStart.toISOString();
+    event.endsAt = fixtureEnd.toISOString();
+    const stamp = date => date.toISOString().slice(0, 19).replace(/[-:]/g, '') + 'Z';
+    const [start, end] = [fixtureStart, fixtureEnd].map(stamp);
     const api = createApi(store, config, { sendEmail, getEvent: async () => event });
     const server = createServer(api);
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -103,10 +141,10 @@ for (const [engine, databaseUrl] of engines) {
     assert.deepEqual(sent('registered')[0], sent('registered')[1]);
     const receipt = sent('registered')[0].payload;
     const calendar = payload => Buffer.from(payload.attachments.find(item => item.filename.endsWith('.ics')).content, 'base64').toString();
-    assert.equal(receipt.text, receiptParagraphs.join('\n\n'));
+    assert.equal(receipt.text, [...receiptParagraphs, partnerText].join('\n\n'));
     for (const paragraph of receiptParagraphs) assert.ok(receipt.html.includes(paragraph));
-    assert.deepEqual(receipt.attachments.map(item => item.content_id), ['association-mark']);
-    assert.doesNotMatch(receipt.html, /cid:event-pass|cid:partner-/);
+    assert.deepEqual(receipt.attachments.map(item => item.content_id), ['association-mark', ...partnerIcons]);
+    assert.doesNotMatch(receipt.html, /cid:event-pass/);
     assert.equal((await call('admin/decision', {id, action:'remind'}, staff)).status, 409);
     assert.equal((await call('check-in', { token: id }, auth)).status, 404);
     assert.equal((await call('admin/decision', { id, action: 'approve' }, { ...staff, Origin: 'https://outside.example' })).status, 403);
@@ -123,7 +161,7 @@ for (const [engine, databaseUrl] of engines) {
     assert.match(calendar(invitation), /STATUS:CONFIRMED/);
     assert.ok(invitation.html.includes(event.dateLabelHy));
     assert.equal(invitation.to[0], 'ani@example.com');
-    const bytes = Buffer.from(invitation.attachments[0].content, 'base64');
+    const bytes = Buffer.from(invitation.attachments.find(item => item.content_id === 'event-pass').content, 'base64');
     const remind = () => call('admin/decision', {id, action:'remind'}, staff);
     const futureStart = event.startsAt;
     event.startsAt = new Date(0).toISOString();
@@ -178,11 +216,12 @@ for (const [engine, databaseUrl] of engines) {
     assert.equal(decline.delivery, 'failed');
     assert.equal((await (await call('admin/decision', {id:second.id,action:'retry_email',type:'declined'}, staff)).json()).delivery,'sent');
     assert.deepEqual(sent('declined')[0], sent('declined')[1]);
-    assert.deepEqual(sent('declined')[0].payload.attachments.map(a => a.content_id), ['association-mark']);
+    assert.deepEqual(sent('declined')[0].payload.attachments.map(a => a.content_id), ['association-mark', ...partnerIcons]);
     const declined = sent('declined')[0].payload;
-    assert.doesNotMatch(declined.html, /cid:event-pass|cid:partner-|calendar\.google\.com|\/api\/calendar/);
+    assert.doesNotMatch(declined.html, /cid:event-pass|calendar\.google\.com|\/api\/calendar/);
     for (const type of ['registered', 'approved', 'reminder', 'declined']) {
       const {html, text, attachments} = sent(type)[0].payload;
+      await checkPartnerPayload({html, text, attachments});
       if (type !== 'registered') {
         assert.ok(html.includes(event.venueHy) && text.includes(event.venue));
         for (const name of ['Բաբկեն Թունյան', 'Babken Tunyan', 'Մերի Մովսիսյան', 'Meri Movsisyan']) {
@@ -198,6 +237,7 @@ for (const [engine, databaseUrl] of engines) {
       assert.equal(html.includes('src="cid:business-evening"'), type === 'approved');
       assert.equal(Boolean(photo), type === 'approved');
       if (photo) {
+        assert.equal(photo.filename, 'business-evening.jpg');
         assert.equal(photo.content_type, 'image/jpeg');
         assert.deepEqual(Buffer.from(photo.content, 'base64'),
           await readFile(new URL('../public/brand/business-evening.jpg', import.meta.url)));
@@ -205,27 +245,27 @@ for (const [engine, databaseUrl] of engines) {
     }
     for (const type of ['approved', 'reminder']) {
       const {html, text, attachments} = sent(type)[0].payload;
-      const partners = [
-        ['ALEX-R', 'partner-alex-r.png'], ['ARGO Realty Company', 'partner-argo.png'],
-        ['Banali', 'partner-banali.png'], ['MERI MOVS', 'partner-meri-movs.png'], ['Red Invest Group', 'partner-red-invest-group.png'],
-        ['Silver REA', 'partner-silver-rea.png']
-      ];
+      const pass = attachments.find(item => item.content_id === 'event-pass');
+      assert.equal(pass.filename, 'event-pass.png');
+      assert.equal(pass.content_type, 'image/png');
+      assert.deepEqual(Buffer.from(pass.content, 'base64'), bytes);
+      const qr = html.indexOf('src="cid:event-pass"');
       const instructions = html.indexOf('Show this QR code at the entrance');
       const greeting = html.indexOf('class="parallel-hy"');
-      assert.ok(instructions > html.indexOf('src="cid:event-pass"') && greeting > instructions);
+      assert.ok(qr >= 0 && instructions > qr && greeting > instructions);
       const strip = html.slice(instructions, greeting);
-      const logos = [...strip.matchAll(/<img\b[^>]*\bsrc="cid:(partner-[^"]+)"[^>]*>/g)];
-      assert.deepEqual(logos.map(([, cid]) => cid), partners.map(([, filename]) => filename));
-      for (const [i, [name, filename]] of partners.entries()) {
-        assert.ok(logos[i][0].includes(`alt="${name}"`));
-        const image = attachments.find(item => item.content_id === filename);
-        assert.equal(image?.content_type, 'image/png');
-        assert.deepEqual(Buffer.from(image.content, 'base64'),
-          await readFile(new URL('../public/brand/email-icons/' + filename, import.meta.url)));
+      assert.deepEqual([...strip.matchAll(/src="cid:(partner-[^"]+)"/g)].map(([, cid]) => cid), partnerIcons);
+      for (const detail of [
+        'Arsen Avetisyan | Board Member, AAREA | Red Invest Group Founder & CEO',
+        'Ara Jujukyan | Board Member, AAREA | Banali CEO'
+      ]) {
+        assert.ok(text.includes(detail));
+        assert.ok(html.includes(detail.replaceAll('&', '&amp;')));
       }
       const fileUrl = config.publicOrigin + '/api/calendar?lang=en';
       const imported = calendar(sent(type)[0].payload).replaceAll('\r\n ', '');
       assert.ok(imported.includes('LOCATION:Dvin Stage\\, 40 Paronyan Street\\, Yerevan'));
+      assert.ok(imported.includes(`\r\nDTSTART:${start}\r\nDTEND:${end}\r\n`));
       const buttons = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
       const found = new Set();
       for (const [label, url, icon] of [
@@ -241,7 +281,12 @@ for (const [engine, databaseUrl] of engines) {
         assert.ok(!found.has(button), `${label} needs its own button`);
         found.add(button);
         const [, href, body] = button;
-        assert.equal(href.replaceAll('&amp;', '&'), url);
+        const destination = href.replaceAll('&amp;', '&');
+        assert.equal(destination, url);
+        if (label === 'Google Calendar') {
+          assert.equal(new URL(destination).searchParams.get('dates'),
+            `${start}/${end}`);
+        }
         assert.ok(body.includes(label));
         const attachment = attachments.find(item => item.content_id === icon);
         assert.equal(attachment?.content_type, 'image/png');
@@ -289,9 +334,9 @@ test('an unversioned failed receipt is refreshed once, keeping its recipients, s
   const body = JSON.parse(calls[0].body);
   assert.equal(body.from, original.from);
   assert.deepEqual(body.to, original.to);
-  assert.equal(body.text, receiptParagraphs.join('\n\n'));
+  assert.equal(body.text, [...receiptParagraphs, partnerText].join('\n\n'));
   assert.doesNotMatch(body.html, /Former venue|Old receipt/);
-  assert.deepEqual(body.attachments.map(item => item.content_id), ['association-mark']);
+  assert.deepEqual(body.attachments.map(item => item.content_id), ['association-mark', ...partnerIcons]);
   // Even if assets become unavailable, this retry uses the saved, refreshed bytes.
   const second = await deliver(store, id, 'registered', {...config, eventFile: '/missing/event.json'}, sender);
   assert.equal(registration(second).emails.registered.status, 'sent');
@@ -359,7 +404,7 @@ test('retrying an outstanding approval after rescheduling updates the details an
   t.after(() => store.close());
   const config = {emailKey: 'test', emailFrom: 'organizer@example.test'};
   const event = { ...JSON.parse(await readFile(new URL('../public/event.json', import.meta.url))), version: 3 };
-  const old = { ...event, calendarRevision: 0, startsAt: '2026-12-17T19:00:00+04:00',
+  const old = { ...event, calendarRevision: 0, startsAt: '2026-12-17T19:00:00+04:00', endsAt: undefined,
     dateLabel: '17 December 2026', dateLabelHy: 'Դեկտեմբերի 17', venueConfirmed: false };
   const id = await store.register({firstName: 'Ani', lastName: 'Example', email: 'ani@example.test',
     company: 'Example Realty', title: 'Agent', kind: 'member', invitedBy: null}, old);

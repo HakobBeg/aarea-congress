@@ -2,10 +2,11 @@
   "title": "AAREA Conference & Realtors’ Mega Party",
   "titleHy": "AAREA համաժողով և ռիելթորական մեգա-փարթի",
   "startsAt": "2026-12-22T19:00:00+04:00",
+  "endsAt": "2026-12-23T00:00:00+04:00",
   "timeZone": "Asia/Yerevan",
   "calendarUid": "b98778a8-fc78-43ab-9faf-54d7153b5b46",
-  "calendarUpdatedAt": "2026-12-16T20:35:47Z",
-  "calendarRevision": 6,
+  "calendarUpdatedAt": "2026-12-18T09:32:00Z",
+  "calendarRevision": 7,
   "dateLabel": "Tuesday, 22 December 2026 · 19:00 (Yerevan)",
   "dateLabelHy": "Երեքշաբթի, 22 դեկտեմբերի 2026 · 19:00 (Երևանի ժամանակով)",
   "venueConfirmed": true,
@@ -75,13 +76,13 @@
         {
           "title": "The Real Estate Market: The Ecosystem Approach as a New Stage of Development",
           "titleHy": "«Անշարժ գույքի շուկա․ էկոհամակարգային մոտեցումը՝ զարգացման նոր փուլ»",
-          "detail": "Ara Jujukyan | Board Member, AAREA | Director – Banali",
+          "detail": "Ara Jujukyan | Board Member, AAREA | Banali CEO",
           "detailHy": "Արա Ջուջուկյան | AAREA Խորհրդի անդամ | Տնօրեն – Banali"
         },
         {
           "title": "Real Estate Market Analysis: Year in Review and Development Trends",
           "titleHy": "«Անշարժ գույքի շուկայի վերլուծություն, տարվա ամփոփում, զարգացման միտումներ»",
-          "detail": "Arsen Avetisyan | Board Member, AAREA | Director – Red Invest Group",
+          "detail": "Arsen Avetisyan | Board Member, AAREA | Red Invest Group Founder & CEO",
           "detailHy": "Արսեն Ավետիսյան | AAREA Խորհրդի անդամ | Տնօրեն – Red Invest Group"
         },
         {

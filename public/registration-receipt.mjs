@@ -6,7 +6,7 @@ const paragraphs = [
 export const registrationReceiptText = paragraphs.flatMap(([, greeting, body]) => [greeting, body]).join('\n\n');
 
 // This card is embedded in the email, its public preview and the registration confirmation.
-export function registrationReceiptCard(logoSrc) {
+export function registrationReceiptCard(logoSrc, extraRows = '') {
   const logo = String(logoSrc).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const font = "'Noto Sans Armenian','Noto Sans',Arial,sans-serif";
   const table = 'role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"';
@@ -23,5 +23,6 @@ export function registrationReceiptCard(logoSrc) {
       </tr></table>
     </td></tr>
     ${body}
+    ${extraRows}
   </table>`;
 }
