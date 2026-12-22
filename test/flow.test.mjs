@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -184,6 +184,18 @@ for (const [engine, databaseUrl] of engines) {
     const pass = await call('admin/pass?id=' + id, undefined, staff);
     assert.deepEqual(Buffer.from(await pass.arrayBuffer()), bytes);
     assert.equal((await call('check-in', { token })).status, 401);
+    assert.equal((await call('check-in')).status, 401);
+    assert.equal((await call('check-in', undefined, { Authorization: 'Bearer wrong' })).status, 401);
+    const download = await call('check-in', undefined, auth);
+    assert.equal(download.status, 200);
+    assert.match(download.headers.get('cache-control'), /private, no-store/);
+    const roster = await download.json();
+    assert.deepEqual(roster, { version: 1, passes: [{
+      passHash: createHash('sha256').update(token).digest('base64'),
+      firstName: form.firstName, lastName: form.lastName, company: form.company, title: form.title, checkedInAt: null
+    }] });
+    assert.equal((await call('check-in', { token, scannedAt: new Date().toISOString() }, auth)).status, 400);
+    assert.equal((await call('check-in', { token, requestId: randomUUID(), scannedAt: 'invalid' }, auth)).status, 400);
     const scanStartedAt = Date.now();
     const scans = await Promise.all(Array.from({ length: 8 }, async () => {
       const requestId = randomUUID();
@@ -193,6 +205,8 @@ for (const [engine, databaseUrl] of engines) {
     }));
     assert.equal(scans.filter(scan => scan.status === 'already_checked_in').length, 7);
     const winner = scans.find(scan => scan.status === 'checked_in');
+    const refreshed = await (await call('check-in', undefined, auth)).json();
+    assert.equal(refreshed.passes[0].checkedInAt, winner.checkedInAt);
     const firstArrival = new Date(winner.checkedInAt);
     assert.equal(firstArrival.toISOString(), winner.checkedInAt);
     assert.ok(firstArrival.getTime() >= scanStartedAt && firstArrival.getTime() <= Date.now());
@@ -422,4 +436,33 @@ test('retrying an outstanding approval after rescheduling updates the details an
     updated.body.attachments.find(a => a.content_id === 'event-pass').content);
   assert.ok(updated.body.text.includes(event.dateLabel) && updated.body.text.includes(event.venue));
   assert.doesNotMatch(updated.body.text, /17 December/);
+});
+
+
+test('offline arrivals retain the original scan time and only approved guests are downloaded', async t => {
+  const store = await testDatabase(t, null);
+  t.after(() => store.close());
+  const guest = { firstName: 'Sam', lastName: 'Test', title: 'Director', company: 'Test', kind: 'member' };
+  const id = await store.register({ ...guest, email: 'one@example.org' }, {});
+  await store.register({ ...guest, email: 'pending@example.org' }, {});
+  const declined = await store.register({ ...guest, email: 'declined@example.org' }, {});
+  await store.decide(declined, false, {});
+  await store.decide(id, true, {});
+  const { pass_token: token } = await store.byId(id);
+  const scannerToken = randomUUID();
+  const server = createServer(createApi(store, { local: true, scannerToken }));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/check-in';
+  const headers = { authorization: 'Bearer ' + scannerToken, 'content-type': 'application/json' };
+  const scannedAt = new Date(Date.now() - 600000).toISOString();
+  const body = JSON.stringify({ token, requestId: randomUUID(), scannedAt });
+  for (let i = 0; i < 2; i++) {
+    const result = await (await fetch(url, { method: 'POST', headers, body })).json();
+    assert.equal(result.status, 'checked_in');
+    assert.equal(result.checkedInAt, scannedAt);
+  }
+  const roster = await (await fetch(url, { headers })).json();
+  assert.equal(roster.passes.length, 1);
+  assert.equal(roster.passes[0].checkedInAt, scannedAt);
 });
