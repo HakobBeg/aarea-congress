@@ -43,7 +43,7 @@ const partners = [
   ['Ameriabank', 'partner-ameriabank.png'], ['Toon Expo', 'partner-toon-expo.png'],
   ['Կառուցապատողների միություն / Builders Association', 'partner-builders-association.png'],
   ['ALEX-R', 'partner-alex-r.png'], ['ARGO Realty Company', 'partner-argo.png'],
-  ['Banali', 'partner-banali.png'], ['Red Invest Group', 'partner-red-invest-group.png'],
+  ['Banali', 'partner-banali.png'], ['RED Invest Group', 'partner-red-invest-group.png'],
   ['Silver REA', 'partner-silver-rea.png'], ['DEMAR', 'partner-demar.png'], ['MERI MOVS', 'partner-meri-movs.png']
 ];
 const partnerIcons = partners.map(([, filename]) => filename);
@@ -51,7 +51,7 @@ const partnerText = [
   'Գլխավոր հովանավոր / General Sponsor\nAmeriabank',
   'Գլխավոր գործընկեր / General Partner\nToon Expo',
   'Պաշտոնական գործընկեր / Official Partner\nԿառուցապատողների միություն / Builders Association',
-  'Հիմնական գործընկերներ / Key Partner\nALEX-R · ARGO Realty Company · Banali · Red Invest Group · Silver REA',
+  'Հիմնական գործընկերներ / Key Partner\nALEX-R · ARGO Realty Company · Banali · RED Invest Group · Silver REA',
   'Ստրատեգիական գործընկերներ / Strategic Partner\nDEMAR · MERI MOVS'
 ].join('\n\n');
 
@@ -269,7 +269,7 @@ for (const [engine, databaseUrl] of engines) {
       const strip = html.slice(instructions, greeting);
       assert.deepEqual([...strip.matchAll(/src="cid:(partner-[^"]+)"/g)].map(([, cid]) => cid), partnerIcons);
       for (const detail of [
-        'Arsen Avetisyan | Board Member, AAREA | Red Invest Group Founder & CEO',
+        'Arsen Avetisyan | Board Member, AAREA | RED Invest Group Founder & CEO',
         'Ara Jujukyan | Board Member, AAREA | Banali CEO'
       ]) {
         assert.ok(text.includes(detail));
