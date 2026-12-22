@@ -1,6 +1,6 @@
 # AAREA congress hosting
 
-This checkout includes areg06/aarea through commit `689f184` (December 19, 2026).
+This checkout includes areg06/aarea through commit `1d310d0` (December 22, 2026).
 It retains the upstream registration, organizer review, email and QR check-in workflows.
 The self-hosted entry point serves those pages and APIs under `/congress`.
 
@@ -93,6 +93,12 @@ subdomains still load. Test one registration using an inbox you control, approve
 it, check its emailed QR and scan it twice. Normal local tests stub all email delivery.
 
 ## Scanner
+
+Authorized scanners use `GET /congress/api/check-in` to download approved guests
+and pass hashes. A scanner can include the original UTC `scannedAt` time and a
+unique `requestId` when it uploads an offline scan by POST. A repeated request
+preserves the first accepted arrival. Older scanners can continue to use POST
+without a scan time.
 
 The Android station settings now accept an HTTPS URL with a path. Build the updated
 APK and set its event address to `https://aarea.am/congress` with the event's scanner

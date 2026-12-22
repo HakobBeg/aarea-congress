@@ -83,8 +83,9 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
       ]);
       assert.deepEqual(tiers.map(tier => [...tier.matchAll(/alt="([^"]+)"/g)].map(([, alt]) => alt)), [
         ['Ameriabank'], ['Toon Expo'], ['Կառուցապատողների միություն / Builders Association'],
-        ['ALEX-R', 'ARGO Realty Company', 'Banali', 'Red Invest Group', 'Silver REA'], ['DEMAR', 'MERI MOVS'],
+        ['ALEX-R', 'ARGO Realty Company', 'Banali', 'RED Invest Group', 'Silver REA'], ['DEMAR', 'MERI MOVS'],
       ]);
+      assert.match(html, /src="\.\/brand\/sponsors\/banali\.svg\?v=[a-f0-9]{16}" alt="Banali"/);
       assert.match(html, /id="invitation-artwork"[^>]+congress-invitation-en\.png/);
       assert.doesNotMatch(html, /class="invitation-collage"|class="invitation-inner"/);
       assert.match(html, /class="sponsors"[\s\S]*?<aside id="programme"/);
@@ -151,6 +152,14 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
   assert.ok(messages[1].html.includes('https://aarea.am/congress/api/calendar'));
   const row = await store.byId(registrations[0].id);
   const scanner = { authorization: 'Bearer ' + config.scannerToken };
+  assert.equal((await request('api/check-in')).status, 401);
+  const roster = await request('api/check-in', undefined, scanner);
+  assert.equal(roster.status, 200);
+  assert.equal(roster.headers.get('cache-control'), 'private, no-store');
+  const { passes } = await roster.json();
+  assert.equal(passes.length, 1);
+  assert.equal(passes[0].firstName, form.firstName);
+  assert.equal(passes[0].checkedInAt, null);
   const sample = await request('brand/sticker-sample-qr.png');
   assert.equal(sample.status, 200);
   assert.equal(sample.headers.get('content-type'), 'image/png');
@@ -159,10 +168,17 @@ test('congress routes serve assets, keep staff login, send prefixed calendar lin
   assert.equal(sampleCode, 'AAREA sticker preview: sample attendee identifier');
   assert.equal((await request('api/check-in', { token: sampleCode }, scanner)).status, 404);
   assert.equal((await request('api/check-in', { token: row.pass_token })).status, 401);
-  const scan = await request('api/check-in', { token: row.pass_token, requestId: randomUUID() }, scanner);
-  assert.equal((await scan.json()).status, 'checked_in');
+  const scannedAt = new Date(Date.now() - 60000).toISOString();
+  const scan = await request('api/check-in', { token: row.pass_token, requestId: randomUUID(), scannedAt }, scanner);
+  const arrival = await scan.json();
+  assert.equal(arrival.status, 'checked_in');
+  assert.equal(arrival.checkedInAt, scannedAt);
   const repeated = await request('api/check-in', { token: row.pass_token, requestId: randomUUID() }, scanner);
-  assert.equal((await repeated.json()).status, 'already_checked_in');
+  const duplicate = await repeated.json();
+  assert.equal(duplicate.status, 'already_checked_in');
+  assert.equal(duplicate.checkedInAt, scannedAt);
+  const refreshed = await (await request('api/check-in', undefined, scanner)).json();
+  assert.equal(refreshed.passes[0].checkedInAt, scannedAt);
   const calendar = await request('api/calendar?lang=hy');
   assert.equal(calendar.status, 200);
   assert.match(calendar.headers.get('content-type'), /^text\/calendar/);
